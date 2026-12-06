@@ -1,0 +1,36 @@
+name: izsurer
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: izsurer
+      POSTGRES_USER: izsurer
+      POSTGRES_PASSWORD: izsurer
+    ports:
+      - "5433:5432"   # QGIS bu porttan bağlanır
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U izsurer -d izsurer"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      IZSURER_DB: postgresql://izsurer:izsurer@db:5432/izsurer
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data                       # hazırlanan alan verisi ve QGIS katmanları
+      - ./web/public-demo:/app/web/public-demo # demo dışa aktarımı
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

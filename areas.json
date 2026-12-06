@@ -1,0 +1,30 @@
+{
+  "areas": {
+    "sakarya": {
+      "title": "Sapanca ve Geyve ormanları",
+      "bbox": [30.05, 40.38, 30.62, 40.76],
+      "crs": "EPSG:32636",
+      "resolution_m": 30,
+      "scenarios": [
+        {
+          "id": "sapanca-kestane",
+          "title": "Sapanca, Muradiye: kestane toplayıcı",
+          "place": "Muradiye",
+          "near": [30.27, 40.68],
+          "profile": "toplayici",
+          "elapsed_h": 5,
+          "note": "Ekim 2026'da kardeşleriyle kestane toplamaya ormana giren bir kişi geri dönmedi. Haberlere göre Soğucak Yaylası yolu üzerindeki eğimli ormanlık alanda bulundu. Son görülme noktası mahalle merkezi olarak alınmıştır, gerçek nokta farklıdır."
+        },
+        {
+          "id": "geyve-derekoy",
+          "title": "Geyve, Dereköy: 75 yaşında birey",
+          "place": "Dereköy",
+          "near": [30.29, 40.51],
+          "profile": "demans",
+          "elapsed_h": 48,
+          "note": "Mart 2026'da 75 yaşındaki bir vatandaşın telefon sinyali Dereköy çevresinde kesildi. 130 kişilik ekip alanı 4 bölgeye ayırdı ve kişi 1 ve 2 numaralı bölgelerde bulundu. Kaybolma nedeni bilinmediği için profil seçimi varsayımdır."
+        }
+      ]
+    }
+  }
+}

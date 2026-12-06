@@ -1,0 +1,9 @@
+.git
+data
+web/node_modules
+web/dist
+web/dist-demo
+web/public-demo
+**/__pycache__
+.venv
+plan_cikti

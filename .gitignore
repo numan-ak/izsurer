@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+plan_cikti/
+
+# hazırlanan alan verisi (start.bat ile yeniden üretilir)
+data/areas/*
+!data/areas/.gitkeep
+
+web/node_modules/
+web/dist/
+web/dist-demo/
+*.tsbuildinfo
+
+.env
+.DS_Store
+Thumbs.db

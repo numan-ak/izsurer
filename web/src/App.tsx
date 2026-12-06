@@ -1,0 +1,314 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api } from "./api";
+import MapView, { type PickMode } from "./map/MapView";
+import { draftRings, type Basemap, type Layers, type Theme } from "./map/style";
+import type { Area, Incident, IncidentSummary, Meta, ProfileKey } from "./types";
+import TopBar from "./components/TopBar";
+import IncidentPanel from "./components/IncidentPanel";
+import PlanForm, { type Draft } from "./components/PlanForm";
+import Ladder from "./components/Ladder";
+import SegmentSheet from "./components/SegmentSheet";
+import LayerControl from "./components/LayerControl";
+import FieldView from "./components/FieldView";
+import { Toasts, useToasts } from "./components/Toast";
+
+const DEFAULT_LAYERS: Layers = { heat: true, segments: true, rings: true, isochrones: false, contours: true, tracks: true };
+
+function readHash() {
+  const m = location.hash.match(/^#\/(saha|olay)\/([\w-]+)/);
+  return m ? { view: m[1] as "saha" | "olay", id: m[2] } : { view: "olay" as const, id: null };
+}
+
+export default function App() {
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("izsurer-theme") as Theme) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  const [basemap, setBasemap] = useState<Basemap>("topo");
+  const [layers, setLayers] = useState<Layers>(DEFAULT_LAYERS);
+  const [areaName, setAreaName] = useState<string | null>(null);
+  const [hillshade, setHillshade] = useState<Record<string, [number, number][] | null>>({});
+  const [incidents, setIncidents] = useState<IncidentSummary[]>([]);
+  const [incident, setIncident] = useState<Incident | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [route, setRoute] = useState(readHash);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [pick, setPick] = useState<PickMode>("none");
+  const [busy, setBusy] = useState(false);
+  const [pendingClue, setPendingClue] = useState<[number, number] | null>(null);
+  const toasts = useToasts();
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("izsurer-theme", theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#121A18" : "#E6EBE3");
+  }, [theme]);
+
+  useEffect(() => {
+    const onHash = () => setRoute(readHash());
+    addEventListener("hashchange", onHash);
+    return () => removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    api
+      .meta()
+      .then((m) => {
+        setMeta(m);
+        const real = m.areas.find((a) => !a.synthetic) ?? m.areas[0];
+        setAreaName((n) => n ?? real?.name ?? null);
+      })
+      .catch((e) => setError(String(e.message ?? e)));
+  }, []);
+
+  const refreshList = useCallback(() => {
+    api.listIncidents().then(setIncidents).catch(() => undefined);
+  }, []);
+  useEffect(refreshList, [refreshList]);
+
+  // olay yükle ve canlı güncellemelere abone ol
+  useEffect(() => {
+    if (!route.id) {
+      setIncident(null);
+      return;
+    }
+    let alive = true;
+    const load = () =>
+      api
+        .getIncident(route.id!)
+        .then((inc) => {
+          if (!alive) return;
+          setIncident(inc);
+          setAreaName(inc.area);
+        })
+        .catch((e) => toasts.push(`Olay yüklenemedi: ${e.message}`, "error"));
+    load();
+    const off = api.subscribe(route.id, () => {
+      load();
+      refreshList();
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [route.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const area: Area | null = useMemo(() => meta?.areas.find((a) => a.name === areaName) ?? null, [meta, areaName]);
+
+  useEffect(() => {
+    if (!area || area.name in hillshade) return;
+    fetch(api.layerUrl(area.name, "hillshade.json"))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setHillshade((h) => ({ ...h, [area.name]: j?.corners ?? null })))
+      .catch(() => setHillshade((h) => ({ ...h, [area.name]: null })));
+  }, [area, hillshade]);
+
+  const openIncident = (id: string | null) => {
+    setSelected(null);
+    setDraft(null);
+    setPick("none");
+    location.hash = id ? `#/olay/${id}` : "#/";
+  };
+
+  const apply = useCallback(
+    async (p: Promise<Incident>, ok?: string) => {
+      setBusy(true);
+      try {
+        const inc = await p;
+        setIncident(inc);
+        refreshList();
+        if (ok) toasts.push(ok);
+        return inc;
+      } catch (e) {
+        toasts.push((e as Error).message, "error");
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [refreshList, toasts],
+  );
+
+  const onPick = (lon: number, lat: number) => {
+    if (pick === "ipp") {
+      setDraft((d) => (d ? { ...d, lon, lat } : d));
+      setPick("none");
+    } else if (pick === "clue" && incident) {
+      setPick("none");
+      setPendingClue([lon, lat]);
+    } else if (pick === "found" && incident) {
+      setPick("none");
+      void apply(api.patch(incident.id, { found_lon: lon, found_lat: lat, status: "bulundu" }), "Bulunma noktası kaydedildi");
+    }
+  };
+
+  const createPlan = async (d: Draft) => {
+    if (!area || d.lon == null || d.lat == null) return;
+    setBusy(true);
+    try {
+      const inc = await api.createIncident({ area: area.name, lon: d.lon, lat: d.lat, profile: d.profile, elapsed_h: d.elapsed_h, title: d.title || undefined });
+      setDraft(null);
+      refreshList();
+      location.hash = `#/olay/${inc.id}`;
+      toasts.push(`${inc.code} için ${inc.segments.features.length} sektörlük plan hazır`);
+    } catch (e) {
+      toasts.push((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const profiles = meta?.profiles ?? [];
+  const profileOf = (k: ProfileKey) => profiles.find((p) => p.key === k);
+  const draftGeo = useMemo(() => {
+    if (!draft || draft.lon == null || draft.lat == null) return null;
+    const p = profileOf(draft.profile);
+    if (!p) return null;
+    const d = p.distance_km;
+    return draftRings(draft.lon, draft.lat, [d.q25, d.q50, d.q75, d.q95]);
+  }, [draft, profiles]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selectedFeature = incident?.segments.features.find((f) => f.properties.code === selected) ?? null;
+  const fitKey = incident ? `inc-${incident.id}` : `area-${area?.name ?? ""}`;
+
+  if (error) {
+    return (
+      <div className="fatal">
+        <h1>İzsürer sunucusuna ulaşılamadı</h1>
+        <p>{error}</p>
+        <p>Sunucuyu <code>start.bat</code> ile başlatın ve sayfayı yenileyin.</p>
+      </div>
+    );
+  }
+
+  if (route.view === "saha" && route.id) {
+    return (
+      <>
+        <FieldView incident={incident} area={area} theme={theme} setTheme={setTheme} hillshade={area ? hillshade[area.name] ?? null : null} apply={apply} toast={toasts.push} />
+        <Toasts items={toasts.items} />
+      </>
+    );
+  }
+
+  const mapEl = (
+    <MapView
+      theme={theme}
+      basemap={basemap}
+      layers={layers}
+      area={area ? { name: area.name, hillshade: hillshade[area.name] ?? null } : null}
+      layerUrl={api.layerUrl}
+      incident={draft ? null : incident}
+      heatUrl={incident && !draft ? api.heatUrl(incident) : null}
+      selected={selected}
+      draft={draftGeo}
+      user={null}
+      bbox={area?.bbox ?? null}
+      pick={pick}
+      onPick={onPick}
+      onSelect={setSelected}
+      fitKey={draft ? `draft-${area?.name}` : fitKey}
+    />
+  );
+
+  return (
+    <div className={`shell ${draft ? "is-drafting" : ""}`}>
+      <TopBar
+        meta={meta}
+        area={area}
+        setArea={(n) => {
+          openIncident(null);
+          setAreaName(n);
+        }}
+        incidents={incidents.filter((i) => !area || i.area === area.name)}
+        current={incident}
+        openIncident={openIncident}
+        onNew={() => {
+          openIncident(null);
+          setDraft({ lon: null, lat: null, profile: "toplayici", elapsed_h: 4, title: "" });
+          setPick("ipp");
+        }}
+        theme={theme}
+        setTheme={setTheme}
+        basemap={basemap}
+        setBasemap={setBasemap}
+        onResetDemo={
+          api.reset
+            ? () => {
+                api.reset!();
+                location.reload();
+              }
+            : undefined
+        }
+      />
+      <aside className="collar collar-left" aria-label="Olay bilgisi">
+        {draft ? (
+          <PlanForm
+            draft={draft}
+            setDraft={setDraft}
+            profiles={profiles}
+            picking={pick === "ipp"}
+            startPick={() => setPick("ipp")}
+            onCancel={() => {
+              setDraft(null);
+              setPick("none");
+            }}
+            onSubmit={createPlan}
+            busy={busy}
+            demo={api.demo}
+          />
+        ) : (
+          <IncidentPanel
+            incident={incident}
+            area={area}
+            incidents={incidents}
+            openIncident={openIncident}
+            api={api}
+            apply={apply}
+            pick={pick}
+            setPick={setPick}
+            pendingClue={pendingClue}
+            clearClue={() => setPendingClue(null)}
+          />
+        )}
+      </aside>
+      <main className="stage">
+        {mapEl}
+        <LayerControl layers={layers} setLayers={setLayers} hasIncident={!!incident && !draft} />
+        {pick !== "none" && (
+          <div className="pick-hint" role="status">
+            {pick === "ipp" && "Kişinin son görüldüğü noktaya tıklayın"}
+            {pick === "clue" && "İpucunun bulunduğu noktaya tıklayın"}
+            {pick === "found" && "Kişinin bulunduğu noktaya tıklayın"}
+            <button className="link" onClick={() => setPick("none")}>
+              Vazgeç
+            </button>
+          </div>
+        )}
+        {busy && <div className="busy" aria-live="polite">Hesaplanıyor</div>}
+      </main>
+      <aside className="collar collar-right" aria-label="Öncelik sırası">
+        {incident && !draft ? (
+          <>
+            {selectedFeature && (
+              <SegmentSheet
+                key={selectedFeature.properties.code}
+                incident={incident}
+                feature={selectedFeature}
+                presets={meta?.pod_presets ?? {}}
+                onClose={() => setSelected(null)}
+                apply={apply}
+                demo={api.demo}
+              />
+            )}
+            <Ladder incident={incident} selected={selected} onSelect={setSelected} />
+          </>
+        ) : (
+          <div className="ladder-empty">
+            <h2>Öncelik sırası</h2>
+            <p>Bir arama planı açıldığında sektörler burada olasılık yoğunluğuna göre sıralanır. Önce en üstteki sektör aranır.</p>
+          </div>
+        )}
+      </aside>
+      <Toasts items={toasts.items} />
+    </div>
+  );
+}
