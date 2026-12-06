@@ -62,8 +62,28 @@ export default function Ladder({ incident, selected, onSelect }: Props) {
   return (
     <section className="ladder">
       <header className="ladder-head">
-        <h2>Öncelik sırası</h2>
-        <p>Sıra olasılık yoğunluğuna göre. Çubuk, kişinin o sektörde olma olasılığını (POA) en yüksek sektöre göre gösterir.</p>
+        <h2>Olasılık dağılımı</h2>
+        <p>Şerit toplam olasılığın tamamıdır. Bir sektör tarandıkça payı küçülür, kalan olasılık diğer sektörlere ve alan dışına akar.</p>
+        <div className="budget" role="img" aria-label={`Sektörlerde ${pct(1 - incident.row_poa)}, alan dışında ${pct(incident.row_poa)}`}>
+          {rows.map((r) => (
+            <button
+              key={r.code}
+              className={`budget-slice ${selected === r.code ? "is-selected" : ""}`}
+              data-status={r.status}
+              style={{ flexGrow: r.poa }}
+              title={`${r.code}: ${pct(r.poa)}`}
+              onClick={() => onSelect(r.code)}
+              tabIndex={-1}
+            />
+          ))}
+          <span className="budget-slice budget-row" style={{ flexGrow: incident.row_poa }} title={`Alan dışı: ${pct(incident.row_poa)}`} />
+        </div>
+        <div className="budget-legend">
+          <span>Sektörler {pct(1 - incident.row_poa, 0)}</span>
+          <span>Alan dışı {pct(incident.row_poa, 0)}</span>
+        </div>
+        <h2 className="ladder-title">Öncelik sırası</h2>
+        <p>Sıra olasılık yoğunluğuna (PDEN) göre. Çubuk, sektörün olasılığını en yüksek sektöre göre gösterir.</p>
       </header>
       <ol ref={listRef} className="ladder-list">
         {visible.map((r) => {

@@ -18,7 +18,7 @@
   <img alt="Lisans" src="https://img.shields.io/badge/lisans-MIT-E5336D" />
 </p>
 
-![Koordinatör ekranı](docs/img/koordinator.png)
+![Koordinatör ekranı: eş olasılık eğrileri, sektörler ve öncelik sırası](docs/img/koordinator.png)
 
 > **In English.** İzsürer is a search planning system for lost persons in forested terrain. Given the last known
 > position and a lost person profile, it builds a probability surface from lost person behaviour statistics (ISRID ring
@@ -68,7 +68,10 @@ flowchart LR
 3. **Sektörler.** Arama alanı, sahada kolayca izlenebilen yol, patika, dere ve göl kıyısıyla bölünür. Sektör boyutu
    son görülme noktasından uzaklaştıkça büyür: olasılığın yoğun olduğu merkezde küçük, dışta geniş sektörler oluşur.
    Her sektörün olasılığı (POA) ve yoğunluğu (PDEN) hesaplanır, öncelik yoğunluğa göre sıralanır.
-4. **Bayes güncellemesi.** Bir ekip sektörü tarayıp kişiyi bulamadığında, taramanın tespit olasılığı (POD) ile
+4. **Eş olasılık eğrileri.** Olasılık yüzeyi, topoğrafik eş yükselti eğrileri gibi çizilir: her eğri, toplam
+   olasılığın %25, %50, %75 veya %90'ını en küçük alanda toplayan bölgenin sınırıdır. Haritayı okuyan biri
+   "kişi %50 ihtimalle bu çizginin içinde" bilgisini doğrudan görür.
+5. **Bayes güncellemesi.** Bir ekip sektörü tarayıp kişiyi bulamadığında, taramanın tespit olasılığı (POD) ile
    o sektörün olasılığı düşer, diğer sektörlerin ve alan dışının olasılığı yükselir. POD elle seçilebilir ya da GPS
    izinden Koopman formülüyle `POD = 1 − e^(−W·L/A)` hesaplanır. Güncelleme PostGIS içinde, işlem güvenli bir
    PL/pgSQL fonksiyonuyla yapılır; bir tarama geri alındığında sonuç tutarlı kalır.
@@ -78,8 +81,12 @@ Ayrıntılı yöntem ve formüller: [docs/yontem.md](docs/yontem.md)
 ## Özellikler
 
 * Dört kayıp kişi profili: demans, toplayıcı, yürüyüşçü, çocuk (kaynaklı mesafe dağılımlarıyla)
-* Olasılık ısı haritası, mesafe halkaları, yürüme süresi çizgileri, kendi üretilen topoğrafik altlık
-* Öncelik sırası: tarama işlendiğinde olasılığın sektörler arasında nasıl yeniden dağıldığı canlı görünür
+* Eş olasılık eğrileri ve bölgeleri, isteğe bağlı ısı yüzeyi, mesafe halkaları, yürüme süresi çizgileri
+* Dış servise bağlı olmayan, kendi üretilen topoğrafik altlık ve harita etiketleri
+* Olasılık şeridi ve öncelik sırası: tarama işlendiğinde olasılığın sektörlerden alan dışına nasıl aktığı canlı görünür
+* Geri oynatma: aramanın her taramadan sonraki durumu adım adım izlenebilir
+* Görev kartı: sahaya çıkan ekip için A4 yazdırılabilir kart (vektör sektör haritası, hat aralığı,
+  hedef POD için gereken iz uzunluğu, profil davranışları, saha kayıt alanları)
 * Ekip ataması, tarama kaydı, geri alma, ipucu ve bulunma noktası, olay günlüğü
 * GPX yükleme veya telefondan GPS izi kaydıyla otomatik POD hesabı
 * Saha ekranı: ekip kendi sektörlerini telefonda görür, taramayı bildirir
@@ -87,6 +94,12 @@ Ayrıntılı yöntem ve formüller: [docs/yontem.md](docs/yontem.md)
 * QGIS ile canlı bağlantı: PostGIS görünümleri doğrudan QGIS katmanı olarak açılır
 * GeoTIFF olasılık çıktısı, gündüz ve gece görünümü
 * Sunucusuz GitHub Pages demosu
+
+| Gece görünümü ve geri oynatma | Görev kartı | Saha ekranı |
+| --- | --- | --- |
+| ![](docs/img/gece-ve-geri-oynatma.png) | ![](docs/img/gorev-karti.png) | ![](docs/img/saha.png) |
+
+Arayüzün tasarım dili: [docs/tasarim.md](docs/tasarim.md)
 
 ## Kurulum
 

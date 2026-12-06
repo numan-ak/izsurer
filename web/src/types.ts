@@ -131,6 +131,12 @@ export interface Incident {
   rings: Feature<{ label: string; radius_km: number }, GeoJSON.LineString>[];
   isochrones: Feature<{ hours: number }, GeoJSON.LineString>[];
   stats: { timing_s?: { total: number }; band_coverage?: number[] };
+  regions?: {
+    bands: GeoJSON.FeatureCollection;
+    lines: GeoJSON.FeatureCollection;
+    labels: { p: number; lon: number; lat: number }[];
+    inside: number;
+  };
   notes: string | null;
   lon: number;
   lat: number;

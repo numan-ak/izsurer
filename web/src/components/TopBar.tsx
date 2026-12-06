@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { Area, Incident, IncidentSummary, Meta } from "../types";
 import type { Basemap, Theme } from "../map/style";
 import { STATUS_LABEL } from "../format";
@@ -51,17 +52,7 @@ export default function TopBar(p: Props) {
         <span className="area-title">{p.area?.title}</span>
       )}
 
-      <label className="field-inline incident-switch">
-        <span className="sr-only">Arama</span>
-        <select value={p.current?.id ?? ""} onChange={(e) => p.openIncident(e.target.value || null)}>
-          <option value="">{p.incidents.length ? "Arama seçin" : "Kayıtlı arama yok"}</option>
-          {p.incidents.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.code}, {i.title} ({STATUS_LABEL[i.status]})
-            </option>
-          ))}
-        </select>
-      </label>
+      <IncidentMenu incidents={p.incidents} current={p.current} open={p.openIncident} />
 
       <div className="topbar-actions">
         {p.meta?.demo && (
@@ -104,5 +95,67 @@ export default function TopBar(p: Props) {
         </button>
       </div>
     </header>
+  );
+}
+
+function IncidentMenu({ incidents, current, open }: { incidents: IncidentSummary[]; current: Incident | null; open: (id: string | null) => void }) {
+  const [show, setShow] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!show) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setShow(false);
+    };
+    addEventListener("mousedown", close);
+    addEventListener("keydown", close);
+    return () => {
+      removeEventListener("mousedown", close);
+      removeEventListener("keydown", close);
+    };
+  }, [show]);
+
+  return (
+    <div className="inc-menu" ref={ref}>
+      <button className="inc-trigger" aria-haspopup="listbox" aria-expanded={show} onClick={() => setShow(!show)}>
+        {current ? (
+          <>
+            <span className="inc-code">{current.code}</span>
+            <span className="inc-title">{current.title}</span>
+          </>
+        ) : (
+          <span className="inc-title muted">{incidents.length ? "Kayıtlı bir arama açın" : "Kayıtlı arama yok"}</span>
+        )}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 10l5 5 5-5" />
+        </svg>
+      </button>
+      {show && (
+        <ul className="inc-list" role="listbox" aria-label="Aramalar">
+          {incidents.length === 0 && <li className="inc-empty">Henüz arama yok. Yeni arama planı oluşturun.</li>}
+          {incidents.map((i) => (
+            <li key={i.id} role="option" aria-selected={current?.id === i.id}>
+              <button
+                onClick={() => {
+                  setShow(false);
+                  open(i.id);
+                }}
+              >
+                <span className="inc-code">{i.code}</span>
+                <span className="inc-title">{i.title}</span>
+                <span className="inc-status" data-status={i.status}>
+                  {STATUS_LABEL[i.status]}
+                </span>
+                <span className="inc-progress" aria-hidden="true">
+                  <span style={{ width: `${i.segments ? (i.searched / i.segments) * 100 : 0}%` }} />
+                </span>
+                <span className="inc-meta muted">
+                  {i.searched} / {i.segments} sektör tarandı
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

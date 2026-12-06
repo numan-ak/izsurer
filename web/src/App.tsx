@@ -11,12 +11,17 @@ import SegmentSheet from "./components/SegmentSheet";
 import LayerControl from "./components/LayerControl";
 import FieldView from "./components/FieldView";
 import { Toasts, useToasts } from "./components/Toast";
+import Timeline, { sortedLogs } from "./components/Timeline";
+import TaskCard from "./components/TaskCard";
+import { recompute } from "./bayes";
 
-const DEFAULT_LAYERS: Layers = { heat: true, segments: true, rings: true, isochrones: false, contours: true, tracks: true };
+const DEFAULT_LAYERS: Layers = { regions: true, heat: false, segments: true, rings: false, isochrones: false, contours: true, tracks: true };
 
-function readHash() {
+function readHash(): { view: "saha" | "olay" | "kart"; id: string | null; code?: string } {
+  const k = location.hash.match(/^#\/kart\/([\w-]+)\/([\w-]+)/);
+  if (k) return { view: "kart", id: k[1], code: k[2] };
   const m = location.hash.match(/^#\/(saha|olay)\/([\w-]+)/);
-  return m ? { view: m[1] as "saha" | "olay", id: m[2] } : { view: "olay" as const, id: null };
+  return m ? { view: m[1] as "saha" | "olay", id: m[2] } : { view: "olay", id: null };
 }
 
 export default function App() {
@@ -35,6 +40,8 @@ export default function App() {
   const [pick, setPick] = useState<PickMode>("none");
   const [busy, setBusy] = useState(false);
   const [pendingClue, setPendingClue] = useState<[number, number] | null>(null);
+  const [replay, setReplay] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
   const toasts = useToasts();
 
   useEffect(() => {
@@ -67,7 +74,9 @@ export default function App() {
 
   // olay yükle ve canlı güncellemelere abone ol
   useEffect(() => {
-    if (!route.id) {
+    setReplay(null);
+    setPlaying(false);
+    if (!route.id || route.view === "kart") {
       setIncident(null);
       return;
     }
@@ -167,6 +176,12 @@ export default function App() {
     return draftRings(draft.lon, draft.lat, [d.q25, d.q50, d.q75, d.q95]);
   }, [draft, profiles]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // geri oynatma: başlangıç planı + ilk k tarama
+  const view = useMemo(() => {
+    if (!incident || replay === null) return incident;
+    return recompute({ ...incident, search_logs: sortedLogs(incident).slice(0, replay) });
+  }, [incident, replay]);
+
   const selectedFeature = incident?.segments.features.find((f) => f.properties.code === selected) ?? null;
   const fitKey = incident ? `inc-${incident.id}` : `area-${area?.name ?? ""}`;
 
@@ -178,6 +193,10 @@ export default function App() {
         <p>Sunucuyu <code>start.bat</code> ile başlatın ve sayfayı yenileyin.</p>
       </div>
     );
+  }
+
+  if (route.view === "kart" && route.id && route.code) {
+    return <TaskCard id={route.id} code={route.code} />;
   }
 
   if (route.view === "saha" && route.id) {
@@ -196,7 +215,7 @@ export default function App() {
       layers={layers}
       area={area ? { name: area.name, hillshade: hillshade[area.name] ?? null } : null}
       layerUrl={api.layerUrl}
-      incident={draft ? null : incident}
+      incident={draft ? null : view}
       heatUrl={incident && !draft ? api.heatUrl(incident) : null}
       selected={selected}
       draft={draftGeo}
@@ -257,7 +276,7 @@ export default function App() {
           />
         ) : (
           <IncidentPanel
-            incident={incident}
+            incident={view}
             area={area}
             incidents={incidents}
             openIncident={openIncident}
@@ -284,11 +303,12 @@ export default function App() {
           </div>
         )}
         {busy && <div className="busy" aria-live="polite">Hesaplanıyor</div>}
+        {incident && !draft && <Timeline incident={incident} index={replay} setIndex={setReplay} playing={playing} setPlaying={setPlaying} />}
       </main>
       <aside className="collar collar-right" aria-label="Öncelik sırası">
-        {incident && !draft ? (
+        {incident && view && !draft ? (
           <>
-            {selectedFeature && (
+            {selectedFeature && replay === null && (
               <SegmentSheet
                 key={selectedFeature.properties.code}
                 incident={incident}
@@ -299,7 +319,7 @@ export default function App() {
                 demo={api.demo}
               />
             )}
-            <Ladder incident={incident} selected={selected} onSelect={setSelected} />
+            <Ladder incident={view} selected={selected} onSelect={setSelected} />
           </>
         ) : (
           <div className="ladder-empty">

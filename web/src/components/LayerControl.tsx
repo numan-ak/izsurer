@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { Layers } from "../map/style";
 
 const LABELS: [keyof Layers, string, boolean][] = [
-  ["heat", "Olasılık yüzeyi", true],
+  ["regions", "Eş olasılık bölgeleri", true],
+  ["heat", "Isı yüzeyi", true],
   ["segments", "Arama sektörleri", true],
   ["rings", "Mesafe halkaları", true],
   ["isochrones", "Yürüme süresi çizgileri", true],
@@ -27,10 +28,13 @@ export default function LayerControl({ layers, setLayers, hasIncident }: { layer
           ))}
           {hasIncident && (
             <div className="legend">
-              <span className="legend-ramp" aria-hidden="true" />
-              <span className="legend-ends">
-                <span>Düşük olasılık</span>
-                <span>Yüksek</span>
+              <span className="legend-title">Kişi bu çizginin içinde</span>
+              <span className="legend-bands" aria-hidden="true">
+                {[25, 50, 75, 90].map((p) => (
+                  <span key={p} className={`lb lb-${p}`}>
+                    %{p}
+                  </span>
+                ))}
               </span>
               <span className="legend-row">
                 <span className="sw sw-hatch" aria-hidden="true" /> Taranmış sektör

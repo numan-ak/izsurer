@@ -5,6 +5,7 @@ export type Theme = "light" | "dark";
 export type Basemap = "topo" | "uydu" | "osm";
 
 export interface Layers {
+  regions: boolean;
   heat: boolean;
   segments: boolean;
   rings: boolean;
@@ -27,6 +28,8 @@ export const PALETTE = {
     tape: "#E5336D",
     halo: "#F3F5F0",
     team: "#2F6FB0",
+    prob: "#8E1F3F",
+    probFill: [0.34, 0.22, 0.13, 0.06],
   },
   dark: {
     paper: "#121A18",
@@ -41,10 +44,11 @@ export const PALETTE = {
     tape: "#FF4F86",
     halo: "#121A18",
     team: "#6FA8E0",
+    prob: "#F07A98",
+    probFill: [0.4, 0.26, 0.15, 0.07],
   },
 };
 
-const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 export interface StyleInput {
@@ -115,20 +119,6 @@ export function buildStyle(s: StyleInput): StyleSpecification {
           "line-opacity": ["interpolate", ["linear"], ["zoom"], 10, ["case", ["get", "major"], 0.5, 0], 13, ["case", ["get", "major"], 0.75, 0.45]],
         },
       });
-      layers.push({
-        id: "contour-labels",
-        type: "symbol",
-        source: "contours",
-        filter: ["get", "major"],
-        minzoom: 13,
-        layout: {
-          "symbol-placement": "line",
-          "text-field": ["to-string", ["get", "ele"]],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": 10,
-        },
-        paint: { "text-color": c.contour, "text-halo-color": c.paper, "text-halo-width": 1.5 },
-      });
     }
     layers.push(
       {
@@ -176,18 +166,43 @@ export function buildStyle(s: StyleInput): StyleSpecification {
       sources.heat = { type: "image", url: s.heatUrl, coordinates: inc.heat_corners as [[number, number], [number, number], [number, number], [number, number]] };
       layers.push({ id: "heat", type: "raster", source: "heat", paint: { "raster-opacity": 0.82, "raster-resampling": "linear", "raster-fade-duration": 0 } });
     }
+    if (s.layers.regions && inc.regions?.bands) {
+      const f = c.probFill;
+      sources.prob_bands = { type: "geojson", data: inc.regions.bands as GeoJSON.FeatureCollection };
+      sources.prob_lines = { type: "geojson", data: inc.regions.lines as GeoJSON.FeatureCollection };
+      layers.push(
+        {
+          id: "prob-bands",
+          type: "fill",
+          source: "prob_bands",
+          paint: {
+            "fill-color": c.prob,
+            "fill-opacity": ["match", ["round", ["*", ["get", "p"], 100]], 25, f[0], 50, f[1], 75, f[2], f[3]],
+            "fill-antialias": false,
+          },
+        },
+        {
+          id: "prob-lines",
+          type: "line",
+          source: "prob_lines",
+          filter: ["!=", ["get", "p"], 0.9],
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": c.prob,
+            "line-width": ["match", ["round", ["*", ["get", "p"], 100]], 25, 2.2, 50, 1.7, 1.25],
+            "line-opacity": 0.95,
+          },
+        },
+        {
+          id: "prob-lines-90",
+          type: "line",
+          source: "prob_lines",
+          filter: ["==", ["get", "p"], 0.9],
+          paint: { "line-color": c.prob, "line-width": 1.1, "line-dasharray": [2.5, 2], "line-opacity": 0.75 },
+        },
+      );
+    }
     sources.segments = { type: "geojson", data: inc.segments as unknown as GeoJSON.FeatureCollection, promoteId: "code" };
-    sources.labels = {
-      type: "geojson",
-      data: {
-        type: "FeatureCollection",
-        features: inc.segments.features.map((f) => ({
-          type: "Feature",
-          geometry: { type: "Point", coordinates: [f.properties.lx, f.properties.ly] },
-          properties: { code: f.properties.code, poa: f.properties.poa, rank: f.properties.rank, status: f.properties.status },
-        })),
-      },
-    };
     if (s.layers.segments) {
       layers.push(
         {
@@ -227,57 +242,18 @@ export function buildStyle(s: StyleInput): StyleSpecification {
           filter: ["==", ["get", "code"], s.selected ?? ""],
           paint: { "line-color": c.tape, "line-width": 3.5 },
         },
-        {
-          id: "seg-labels",
-          type: "symbol",
-          source: "labels",
-          layout: {
-            "text-field": [
-              "format",
-              ["get", "code"],
-              { "font-scale": 0.85 },
-              "\n",
-              {},
-              ["concat", "%", ["number-format", ["*", ["get", "poa"], 100], { "max-fraction-digits": 1, "min-fraction-digits": 1 }]],
-              { "font-scale": 1.0 },
-            ],
-            "text-font": ["Noto Sans Bold"],
-            "text-size": ["interpolate", ["linear"], ["zoom"], 10, 9, 15, 13],
-            "symbol-sort-key": ["get", "rank"],
-            "text-padding": 4,
-          },
-          paint: {
-            "text-color": ["case", ["==", ["get", "status"], "arandi"], c.ink2, c.ink],
-            "text-halo-color": c.halo,
-            "text-halo-width": 1.6,
-          },
-        },
       );
     }
     if (s.layers.rings) {
       sources.rings = { type: "geojson", data: { type: "FeatureCollection", features: inc.rings } as GeoJSON.FeatureCollection };
       layers.push(
         { id: "rings", type: "line", source: "rings", paint: { "line-color": c.tape, "line-width": 1.2, "line-dasharray": [6, 3], "line-opacity": 0.75 } },
-        {
-          id: "ring-labels",
-          type: "symbol",
-          source: "rings",
-          layout: { "symbol-placement": "line", "text-field": ["concat", ["get", "label"], "  ", ["get", "radius_km"], " km"], "text-font": ["Noto Sans Bold"], "text-size": 11 },
-          paint: { "text-color": c.tape, "text-halo-color": c.halo, "text-halo-width": 1.6 },
-        },
       );
     }
     if (s.layers.isochrones) {
       sources.iso = { type: "geojson", data: { type: "FeatureCollection", features: inc.isochrones } as GeoJSON.FeatureCollection };
       layers.push(
         { id: "iso", type: "line", source: "iso", paint: { "line-color": c.ink2, "line-width": 1, "line-dasharray": [1, 2], "line-opacity": 0.8 } },
-        {
-          id: "iso-labels",
-          type: "symbol",
-          source: "iso",
-          layout: { "symbol-placement": "line", "text-field": ["concat", ["to-string", ["get", "hours"]], " sa yürüme"], "text-font": ["Noto Sans Italic"], "text-size": 10 },
-          paint: { "text-color": c.ink2, "text-halo-color": c.halo, "text-halo-width": 1.4 },
-        },
       );
     }
     if (s.layers.tracks) {
@@ -318,43 +294,12 @@ export function buildStyle(s: StyleInput): StyleSpecification {
         source: "points",
         paint: { "circle-radius": 3, "circle-color": ["match", ["get", "kind"], "ipp", c.tape, "found", "#2E9E5B", c.team] },
       },
-      {
-        id: "points-label",
-        type: "symbol",
-        source: "points",
-        layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-offset": [0, 1.5], "text-anchor": "top" },
-        paint: { "text-color": c.ink, "text-halo-color": c.halo, "text-halo-width": 1.6 },
-      },
     );
-  }
-
-  if (s.area) {
-    layers.push({
-      id: "places",
-      type: "symbol",
-      source: "places",
-      layout: {
-        "text-field": ["get", "name"],
-        "text-font": ["case", ["==", ["get", "place"], "peak"], ["literal", ["Noto Sans Italic"]], ["literal", ["Noto Sans Regular"]]],
-        "text-size": ["match", ["get", "place"], ["town", "city"], 14, "village", 12, 10.5],
-        "text-variable-anchor": ["top", "bottom", "left", "right"],
-        "text-radial-offset": 0.4,
-      },
-      paint: { "text-color": raster ? "#FFFFFF" : c.ink2, "text-halo-color": raster ? "rgba(0,0,0,.6)" : c.halo, "text-halo-width": 1.4 },
-    });
   }
 
   sources.draft = { type: "geojson", data: s.draft ?? EMPTY };
   layers.push(
     { id: "draft-rings", type: "line", source: "draft", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": c.tape, "line-width": 1.5, "line-dasharray": [3, 2] } },
-    {
-      id: "draft-labels",
-      type: "symbol",
-      source: "draft",
-      filter: ["==", ["geometry-type"], "LineString"],
-      layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"], "text-size": 11 },
-      paint: { "text-color": c.tape, "text-halo-color": c.halo, "text-halo-width": 1.6 },
-    },
     { id: "draft-point", type: "circle", source: "draft", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 7, "circle-color": c.tape, "circle-stroke-color": c.halo, "circle-stroke-width": 2.5 } },
   );
 
@@ -367,7 +312,7 @@ export function buildStyle(s: StyleInput): StyleSpecification {
     { id: "user", type: "circle", source: "user", paint: { "circle-radius": 6, "circle-color": c.team, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 } },
   );
 
-  return { version: 8, glyphs: GLYPHS, sources, layers };
+  return { version: 8, sources, layers };
 }
 
 /** Taranan sektörler için yağlı kalem tarama deseni */
@@ -401,7 +346,7 @@ export function draftRings(lon: number, lat: number, q: number[]): GeoJSON.Featu
         return [lon + (km * Math.sin(a)) / kmPerDegLon, lat + (km * Math.cos(a)) / kmPerDegLat];
       }),
     },
-    properties: { label: `${labels[i]}  ${km} km` },
+    properties: { label: `${labels[i]}, ${String(km).replace(".", ",")} km` },
   }));
   features.push({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: {} });
   return { type: "FeatureCollection", features };

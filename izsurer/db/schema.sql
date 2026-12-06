@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS izsurer.incident (
     updated_at      timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS incident_ipp_gix ON izsurer.incident USING gist (ipp);
+-- sürüm 1.1: eş olasılık bölgeleri
+ALTER TABLE izsurer.incident ADD COLUMN IF NOT EXISTS regions jsonb NOT NULL DEFAULT '{}'::jsonb;
 
 -- --------------------------------------------------------------------------
 -- Arama sektörü

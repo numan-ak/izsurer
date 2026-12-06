@@ -16,7 +16,7 @@ interface Props {
   toast: (t: string, k?: "ok" | "error") => void;
 }
 
-const LAYERS: Layers = { heat: true, segments: true, rings: false, isochrones: false, contours: true, tracks: true };
+const LAYERS: Layers = { regions: true, heat: false, segments: true, rings: false, isochrones: false, contours: true, tracks: true };
 
 /** Sahadaki ekip için telefon ekranı: atanan sektörler, konum, iz kaydı ve tarama bildirimi. */
 export default function FieldView({ incident, area, theme, setTheme, hillshade, apply, toast }: Props) {

@@ -31,6 +31,8 @@ export default function SegmentSheet({ incident, feature, presets, onClose, appl
   const [pod, setPod] = useState(presets.orta ?? 0.5);
   const fileRef = useRef<HTMLInputElement>(null);
   const pos = s.poa * pod;
+  // Koopman tersinden gereken iz uzunluğu: L = -ln(1 - POD) · A / W
+  const trackKm = (-Math.log(1 - pod) * s.area_km2 * 1e6) / s.sweep_width_m / 1000;
 
   return (
     <section className="sheet" aria-label={`Sektör ${s.code}`}>
@@ -88,6 +90,9 @@ export default function SegmentSheet({ incident, feature, presets, onClose, appl
         </datalist>
       </label>
 
+      <a className="btn" href={`#/kart/${incident.id}/${s.code}`} target="_blank" rel="noreferrer">
+        Görev kartı
+      </a>
       {s.status !== "arandi" && (
         <button
           className="btn"
@@ -114,7 +119,8 @@ export default function SegmentSheet({ incident, feature, presets, onClose, appl
           <output className="tnum">{pct(pod, 0)}</output>
         </label>
         <p className="hint">
-          Bu tarama, kişi buradaysa onu {pct(pod, 0)} ihtimalle bulurdu. Beklenen getiri (POS) {pct(pos, 2)}.
+          Kişi buradaysa bu tarama onu {pct(pod, 0)} ihtimalle bulur. Bunun için ekibin toplam {num(trackKm, 1)} km hat
+          yürümesi gerekir. Beklenen getiri (POS) {pct(pos, 2)}.
         </p>
         <button
           className="btn btn-primary"

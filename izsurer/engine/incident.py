@@ -48,6 +48,7 @@ class IncidentResult:
     heat_png: bytes
     heat_corners: list[list[float]]
     probability_tif: bytes
+    regions: dict = field(default_factory=dict)
     stats: dict = field(default_factory=dict)
 
     def segments_geojson(self) -> dict:
@@ -156,6 +157,7 @@ def compute_incident(
         heat_png=render.heat_png(surface.prob),
         heat_corners=render.corners_lonlat(win),
         probability_tif=render.geotiff_bytes(win, density),
+        regions=render.probability_regions(win, surface.prob),
         stats={
             "cells": int(win.dem.size),
             "band_coverage": [round(c, 3) for c in surface.band_coverage],

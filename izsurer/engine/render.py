@@ -1,4 +1,4 @@
-"""Çıktı üretimi: ısı haritası PNG, GeoTIFF, eş zaman çizgileri ve halkalar."""
+"""Çıktı üretimi: ısı haritası PNG, GeoTIFF, eş olasılık bölgeleri, eş zaman çizgileri ve halkalar."""
 from __future__ import annotations
 
 import io
@@ -96,3 +96,66 @@ def rings(grid: AreaGrid, ipp_xy: tuple[float, float], quantiles: tuple[float, .
             }
         )
     return out
+
+
+# --------------------------------------------------------------------------- eş olasılık bölgeleri
+REGION_LEVELS = (0.25, 0.5, 0.75, 0.9)
+
+
+def probability_regions(grid: AreaGrid, prob: np.ndarray, levels: tuple[float, ...] = REGION_LEVELS) -> dict:
+    """En yüksek yoğunluk bölgeleri (HDR) ve eş olasılık eğrileri.
+
+    Her p düzeyi için, toplam olasılığın p kadarını en küçük alanda toplayan
+    yoğunluk eşiği bulunur. Eşiğin konturu "kişi %p olasılıkla bu çizginin
+    içinde" anlamına gelir; topoğrafik eş yükselti eğrisinin olasılıktaki
+    karşılığıdır.
+    """
+    from rasterio import features as rio_features
+    from scipy import ndimage
+    from shapely.geometry import shape
+
+    # eğrilerin yol boyunca ince "saçaklar" oluşturmaması için yaklaşık 120 m yumuşatma
+    dens = ndimage.gaussian_filter(prob.astype(np.float64), max(1.0, 120.0 / grid.res))
+    if dens.sum() > 0:
+        dens *= prob.sum() / dens.sum()
+    flat = np.sort(dens.ravel())[::-1]
+    cum = np.cumsum(flat)
+    inside = float(cum[-1]) if cum.size else 0.0
+    usable = [p for p in levels if p < inside - 1e-6]
+    thresholds = {p: float(flat[min(np.searchsorted(cum, p), flat.size - 1)]) for p in usable}
+
+    tr = grid.to_wgs84.transform
+    lines, bands, labels = [], [], []
+    klass = np.zeros(dens.shape, dtype=np.uint8)
+    for i, p in enumerate(sorted(usable, reverse=True)):  # geniş bölgeden dara doğru
+        klass[dens >= thresholds[p]] = len(usable) - i
+    for geom, val in rio_features.shapes(klass, mask=klass > 0, transform=grid.transform):
+        p = sorted(usable)[int(val) - 1]
+        g = shape(geom).buffer(grid.res * 0.6).buffer(-grid.res * 0.6).simplify(grid.res * 0.5)
+        if g.is_empty or g.area < (grid.res**2) * 12:
+            continue
+        bands.append({"type": "Feature", "geometry": mapping(shp_transform(tr, g)), "properties": {"p": p}})
+    for p in usable:
+        best = None
+        for c in measure.find_contours(dens, thresholds[p]):
+            if len(c) < 6:
+                continue
+            xs = grid.transform.c + (c[:, 1] + 0.5) * grid.res
+            ys = grid.transform.f - (c[:, 0] + 0.5) * grid.res
+            ln = LineString(np.column_stack([xs, ys])).simplify(grid.res * 0.4)
+            if ln.length < grid.res * 14:
+                continue
+            lines.append({"type": "Feature", "geometry": mapping(shp_transform(tr, ln)), "properties": {"p": p}})
+            if best is None or ln.length > best.length:
+                best = ln
+        if best is not None:
+            coords = np.asarray(best.coords)
+            k = int(np.argmax(coords[:, 0] + coords[:, 1]))  # kuzeydoğu ucu
+            lon, lat = tr(coords[k, 0], coords[k, 1])
+            labels.append({"p": p, "lon": float(lon), "lat": float(lat)})
+    return {
+        "bands": {"type": "FeatureCollection", "features": bands},
+        "lines": {"type": "FeatureCollection", "features": lines},
+        "labels": labels,
+        "inside": inside,
+    }

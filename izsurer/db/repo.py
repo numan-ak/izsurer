@@ -47,15 +47,16 @@ class Repo:
                 """
                 INSERT INTO izsurer.incident
                     (code, title, area, profile, profile_info, elapsed_h, ipp, row_initial, row_poa,
-                     resolution_m, heat_png, heat_corners, probability_tif, rings, isochrones, stats)
+                     resolution_m, heat_png, heat_corners, probability_tif, rings, isochrones, stats, regions)
                 VALUES (%s, %s, %s, %s, %s, %s, ST_SetSRID(ST_MakePoint(%s, %s), 4326), %s, %s,
-                        %s, %s, %s, %s, %s, %s, %s)
+                        %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
                 (
                     code, title, area, res.profile["key"], Jsonb(res.profile), res.elapsed_h, lon, lat,
                     res.row, res.row, res.resolution_m, res.heat_png, Jsonb(res.heat_corners),
                     res.probability_tif, Jsonb(res.rings), Jsonb(res.isochrones), Jsonb(res.stats),
+                    Jsonb(res.regions),
                 ),
             ).fetchone()
             iid = inc["id"]
@@ -94,7 +95,7 @@ class Repo:
             inc = conn.execute(
                 """
                 SELECT id, code, title, area, profile, profile_info, elapsed_h, status, row_initial, row_poa,
-                       resolution_m, heat_corners, rings, isochrones, stats, notes, created_at, updated_at,
+                       resolution_m, heat_corners, rings, isochrones, stats, regions, notes, created_at, updated_at,
                        ST_X(ipp) AS lon, ST_Y(ipp) AS lat,
                        ST_X(found_point) AS found_lon, ST_Y(found_point) AS found_lat
                   FROM izsurer.incident WHERE id = %s

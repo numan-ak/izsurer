@@ -100,6 +100,15 @@ Halka sınırlarındaki basamaklar, son görülme noktasının konum belirsizli�
 yumuşatmasıyla giderilir; toplam kütle korunur. Çalışma alanının dışına taşan halka parçalarının kütlesi ROW'a
 eklenir.
 
+### 3.5 Eş olasılık eğrileri (en yüksek yoğunluk bölgeleri)
+
+Olasılık yüzeyi görselleştirilirken hücreler yoğunluğa göre büyükten küçüğe sıralanır ve kümülatif toplam alınır.
+Kümülatif toplamın p değerine ulaştığı hücrenin yoğunluğu `t_p` eşiğidir. `yoğunluk ≥ t_p` koşulunu sağlayan bölge,
+toplam olasılığın p kadarını mümkün olan en küçük alanda toplar (highest density region). Bu bölgelerin sınırları
+p = 0.25, 0.50, 0.75 ve 0.90 için çizilir. Yorumu basittir: kişi %50 olasılıkla %50 eğrisinin içindedir. Eğriler,
+yol boyunca ince saçaklar oluşmaması için yaklaşık 120 m Gauss yumuşatmasından sonra marching squares
+(`skimage.measure.find_contours`) ile çıkarılır.
+
 ## 4. Sektörleme
 
 1. Arama alanı = %95 dairesi ∩ veri kapsamı − su alanları.

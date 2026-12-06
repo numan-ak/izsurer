@@ -69,3 +69,13 @@ def test_point_outside_area_is_rejected(synthetic_area):
 def test_unknown_profile():
     with pytest.raises(KeyError):
         get_profile("yok")
+
+
+def test_probability_regions_are_nested(synthetic_area, scenario):
+    r = compute_incident(synthetic_area, scenario["lon"], scenario["lat"], "cocuk", elapsed_h=3)
+    reg = r.regions
+    levels = sorted({f["properties"]["p"] for f in reg["lines"]["features"]})
+    assert levels and levels[0] == 0.25
+    assert all(p < reg["inside"] for p in levels)
+    assert {lab["p"] for lab in reg["labels"]} == set(levels)
+    assert reg["bands"]["features"]

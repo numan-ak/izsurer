@@ -61,6 +61,7 @@ def export_demo(areas: list[str] | None = None, log=print) -> None:
                 "heat_corners": r.heat_corners,
                 "rings": r.rings,
                 "isochrones": r.isochrones,
+                "regions": r.regions,
                 "stats": r.stats,
                 "notes": sc.get("note"),
                 "lon": sc["lon"],
