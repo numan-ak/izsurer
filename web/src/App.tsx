@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import MapView, { type PickMode } from "./map/MapView";
 import { draftRings, type Basemap, type Layers, type Theme } from "./map/style";
-import type { Area, Incident, IncidentSummary, Meta, ProfileKey } from "./types";
+import type { Area, Incident, IncidentSummary, Meta, NewIncident, ProfileKey } from "./types";
 import TopBar from "./components/TopBar";
 import IncidentPanel from "./components/IncidentPanel";
 import PlanForm, { type Draft } from "./components/PlanForm";
@@ -14,6 +14,9 @@ import { Toasts, useToasts } from "./components/Toast";
 import Timeline, { sortedLogs } from "./components/Timeline";
 import TaskCard from "./components/TaskCard";
 import { recompute } from "./bayes";
+import type { DronePlan } from "./drone";
+
+const STAGES = ["Yürüme süresi hesaplanıyor", "Olasılık yüzeyi kuruluyor", "Sektörler çiziliyor", "Eş olasılık eğrileri çıkarılıyor"];
 
 const DEFAULT_LAYERS: Layers = { regions: true, heat: false, segments: true, rings: false, isochrones: false, contours: true, tracks: true };
 
@@ -42,6 +45,15 @@ export default function App() {
   const [pendingClue, setPendingClue] = useState<[number, number] | null>(null);
   const [replay, setReplay] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [drone, setDrone] = useState<DronePlan | null>(null);
+  const [computing, setComputing] = useState<[number, number] | null>(null);
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    if (!computing) return;
+    setStage(0);
+    const t = setInterval(() => setStage((x) => Math.min(x + 1, STAGES.length - 1)), 1500);
+    return () => clearInterval(t);
+  }, [computing]);
   const toasts = useToasts();
 
   useEffect(() => {
@@ -150,20 +162,38 @@ export default function App() {
     }
   };
 
-  const createPlan = async (d: Draft) => {
-    if (!area || d.lon == null || d.lat == null) return;
+  const compute = async (body: NewIncident) => {
     setBusy(true);
+    setComputing([body.lon, body.lat]);
     try {
-      const inc = await api.createIncident({ area: area.name, lon: d.lon, lat: d.lat, profile: d.profile, elapsed_h: d.elapsed_h, title: d.title || undefined });
+      const inc = await api.createIncident(body);
       setDraft(null);
       refreshList();
       location.hash = `#/olay/${inc.id}`;
       toasts.push(`${inc.code} için ${inc.segments.features.length} sektörlük plan hazır`);
+      return inc;
     } catch (e) {
       toasts.push((e as Error).message, "error");
+      return null;
     } finally {
       setBusy(false);
+      setComputing(null);
     }
+  };
+
+  const createPlan = async (d: Draft) => {
+    if (!area || d.lon == null || d.lat == null) return;
+    await compute({ area: area.name, lon: d.lon, lat: d.lat, profile: d.profile, elapsed_h: d.elapsed_h, title: d.title || undefined });
+  };
+
+  const runScenario = async (id: string) => {
+    if (api.demo) {
+      openIncident(id);
+      return;
+    }
+    const sc = area?.scenarios.find((x) => x.id === id);
+    if (!area || !sc || busy) return;
+    await compute({ area: area.name, lon: sc.lon, lat: sc.lat, profile: sc.profile, elapsed_h: sc.elapsed_h ?? null, title: sc.title });
   };
 
   const profiles = meta?.profiles ?? [];
@@ -220,7 +250,11 @@ export default function App() {
       selected={selected}
       draft={draftGeo}
       user={null}
+      drone={drone ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: drone.path } } : null}
       bbox={area?.bbox ?? null}
+      scenarios={!incident && !draft && !computing ? area?.scenarios : undefined}
+      onScenario={runScenario}
+      computing={computing}
       pick={pick}
       onPick={onPick}
       onSelect={setSelected}
@@ -286,6 +320,8 @@ export default function App() {
             setPick={setPick}
             pendingClue={pendingClue}
             clearClue={() => setPendingClue(null)}
+            runScenario={runScenario}
+            computing={!!computing}
           />
         )}
       </aside>
@@ -302,7 +338,11 @@ export default function App() {
             </button>
           </div>
         )}
-        {busy && <div className="busy" aria-live="polite">Hesaplanıyor</div>}
+        {busy && (
+          <div className="busy" aria-live="polite">
+            {computing ? STAGES[stage] : "İşleniyor"}
+          </div>
+        )}
         {incident && !draft && <Timeline incident={incident} index={replay} setIndex={setReplay} playing={playing} setPlaying={setPlaying} />}
       </main>
       <aside className="collar collar-right" aria-label="Öncelik sırası">
@@ -317,6 +357,7 @@ export default function App() {
                 onClose={() => setSelected(null)}
                 apply={apply}
                 demo={api.demo}
+                onDrone={setDrone}
               />
             )}
             <Ladder incident={view} selected={selected} onSelect={setSelected} />

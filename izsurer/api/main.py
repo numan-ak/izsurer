@@ -1,7 +1,7 @@
 """İzsürer REST API.
 
 Çalıştırma:  python -m izsurer serve
-Belgeler:    http://localhost:8000/docs
+Belgeler:    http://localhost:8077/docs
 """
 from __future__ import annotations
 
@@ -164,7 +164,7 @@ class IncidentPatch(BaseModel):
 # --------------------------------------------------------------------------- uç noktalar
 @app.get("/api/health")
 def health():
-    return {"ok": True, "version": __version__}
+    return {"ok": True, "service": "izsurer", "version": __version__}
 
 
 @app.get("/api/meta")

@@ -15,7 +15,7 @@ from psycopg_pool import ConnectionPool
 from ..engine.incident import IncidentResult
 
 SCHEMA_SQL = Path(__file__).with_name("schema.sql")
-DEFAULT_DSN = "postgresql://izsurer:izsurer@localhost:5433/izsurer"
+DEFAULT_DSN = "postgresql://izsurer:izsurer@localhost:5477/izsurer"
 
 
 class Repo:

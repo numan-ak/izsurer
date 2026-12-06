@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("serve", help="API ve web arayüzünü başlat")
     p.add_argument("--host", default="127.0.0.1")
-    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--port", type=int, default=8077)
     p.add_argument("--reload", action="store_true")
 
     a = ap.parse_args(argv)

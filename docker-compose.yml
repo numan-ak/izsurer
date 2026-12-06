@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: izsurer
       POSTGRES_PASSWORD: izsurer
     ports:
-      - "5433:5432"   # QGIS bu porttan bağlanır
+      - "5477:5432"   # QGIS bu porttan bağlanır
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,7 +23,7 @@ services:
     environment:
       IZSURER_DB: postgresql://izsurer:izsurer@db:5432/izsurer
     ports:
-      - "8000:8000"
+      - "8077:8000"   # başka projelerle çakışmasın diye 8077
     volumes:
       - ./data:/app/data                       # hazırlanan alan verisi ve QGIS katmanları
       - ./web/public-demo:/app/web/public-demo # demo dışa aktarımı

@@ -23,8 +23,8 @@ set /a tries=0
 :wait
 set /a tries+=1
 if %tries% gtr 90 goto :fail
-timeout /t 2 /nobreak >nul
-curl -s -o nul -w "%%{http_code}" http://localhost:8000/api/health | findstr "200" >nul
+"%SystemRoot%\System32\timeout.exe" /t 2 /nobreak >nul
+curl -s http://localhost:8077/api/health | findstr "izsurer" >nul
 if errorlevel 1 goto :wait
 
 if exist "data\areas\sakarya\meta.json" goto :ready
@@ -41,11 +41,11 @@ if errorlevel 1 (
 
 :ready
 echo [4/4] Tarayıcı açılıyor.
-start "" http://localhost:8000
+start "" http://localhost:8077
 echo.
-echo  Uygulama:   http://localhost:8000
-echo  API belgesi: http://localhost:8000/docs
-echo  QGIS PostGIS bağlantısı: sunucu localhost, port 5433, veritabanı izsurer, kullanıcı izsurer, parola izsurer
+echo  Uygulama:   http://localhost:8077
+echo  API belgesi: http://localhost:8077/docs
+echo  QGIS PostGIS bağlantısı: sunucu localhost, port 5477, veritabanı izsurer, kullanıcı izsurer, parola izsurer
 echo  Durdurmak için stop.bat dosyasını çalıştırın.
 echo.
 pause
@@ -57,6 +57,11 @@ pause
 exit /b 1
 
 :fail
-echo  Başlatma tamamlanamadı. Ayrıntı için: docker compose logs
+docker compose ps > baslatma_kaydi.txt 2>&1
+docker compose logs api --tail 200 >> baslatma_kaydi.txt 2>&1
+echo  Başlatma tamamlanamadı.
+echo  Hata kaydı izsurer klasöründeki baslatma_kaydi.txt dosyasına yazıldı.
+echo  8077 veya 5477 portunu başka bir uygulama kullanıyorsa onu kapatıp tekrar deneyin.
+echo  Ayrıntı için: docker compose logs api
 pause
 exit /b 1

@@ -9,6 +9,9 @@ export type PickMode = "none" | "ipp" | "clue" | "found";
 
 interface Props extends StyleInput {
   bbox: [number, number, number, number] | null;
+  scenarios?: { id: string; title: string; lon: number; lat: number }[];
+  onScenario?: (id: string) => void;
+  computing?: [number, number] | null;
   pick: PickMode;
   onPick: (lon: number, lat: number) => void;
   onSelect: (code: string | null) => void;
@@ -83,7 +86,43 @@ export default function MapView(props: Props) {
     const m = map.current;
     if (!m) return;
     m.setStyle(buildStyle(props), { diff: true });
-  }, [props.theme, props.basemap, props.layers, props.area, props.incident, props.heatUrl, props.selected, props.draft, props.user]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [props.theme, props.basemap, props.layers, props.area, props.incident, props.heatUrl, props.selected, props.draft, props.user, props.drone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // açılış: gerçek vaka işaretleri
+  const scenarioKey = (props.scenarios ?? []).map((x) => x.id).join(",");
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !props.scenarios?.length) return;
+    const markers = props.scenarios.map((sc) => {
+      const el = document.createElement("button");
+      el.className = "sc-marker";
+      el.type = "button";
+      el.setAttribute("aria-label", `${sc.title} senaryosunu aç`);
+      el.innerHTML = `<span class="sc-pulse"></span><span class="sc-dot"></span><span class="sc-label"></span>`;
+      (el.querySelector(".sc-label") as HTMLElement).textContent = sc.title;
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        live.current.onScenario?.(sc.id);
+      });
+      return new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([sc.lon, sc.lat]).addTo(m);
+    });
+    return () => markers.forEach((mk) => mk.remove());
+  }, [scenarioKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // hesaplama sırasında son görülme noktasından yayılan halkalar
+  const computingKey = props.computing ? props.computing.join(",") : "";
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !props.computing) return;
+    const el = document.createElement("div");
+    el.className = "calc-marker";
+    el.innerHTML = "<span></span><span></span><span></span><i></i>";
+    const mk = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(props.computing).addTo(m);
+    m.flyTo({ center: props.computing, zoom: Math.max(m.getZoom(), 12), duration: 1200, essential: true });
+    return () => {
+      mk.remove();
+    };
+  }, [computingKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // yerleşim adları
   const areaName = props.area?.name;

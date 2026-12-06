@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { downloadGpx, downloadKml, planDrone, type DronePlan } from "../drone";
 import { api } from "../api";
 import type { Feature, Incident, SegmentProps } from "../types";
 import { km2, num, pct, STATUS_LABEL } from "../format";
@@ -10,6 +11,7 @@ interface Props {
   onClose: () => void;
   apply: (p: Promise<Incident>, ok?: string) => Promise<Incident | null>;
   demo: boolean;
+  onDrone: (plan: DronePlan | null) => void;
 }
 
 const PRESET_LABEL: Record<string, string> = {
@@ -19,7 +21,7 @@ const PRESET_LABEL: Record<string, string> = {
   cok_sik: "Omuz omuza",
 };
 
-export default function SegmentSheet({ incident, feature, presets, onClose, apply, demo }: Props) {
+export default function SegmentSheet({ incident, feature, presets, onClose, apply, demo, onDrone }: Props) {
   const s = feature.properties;
   const teams = useMemo(() => {
     const set = new Set<string>();
@@ -31,6 +33,16 @@ export default function SegmentSheet({ incident, feature, presets, onClose, appl
   const [pod, setPod] = useState(presets.orta ?? 0.5);
   const fileRef = useRef<HTMLInputElement>(null);
   const pos = s.poa * pod;
+  const [altitude, setAltitude] = useState(60);
+  const [showDrone, setShowDrone] = useState(false);
+  const drone = useMemo(
+    () => planDrone(feature.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon, s.area_km2, { altitudeM: altitude, landcover: s.landcover }),
+    [feature, altitude, s.area_km2, s.landcover],
+  );
+  useEffect(() => {
+    onDrone(showDrone ? drone : null);
+  }, [showDrone, drone]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onDrone(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Koopman tersinden gereken iz uzunluğu: L = -ln(1 - POD) · A / W
   const trackKm = (-Math.log(1 - pod) * s.area_km2 * 1e6) / s.sweep_width_m / 1000;
 
@@ -148,6 +160,62 @@ export default function SegmentSheet({ incident, feature, presets, onClose, appl
           </>
         )}
       </fieldset>
+
+      <details className="drone" onToggle={(e) => setShowDrone((e.target as HTMLDetailsElement).open)}>
+        <summary>Dron tarama planı</summary>
+        <label className="pod-slider">
+          <span>Uçuş yüksekliği</span>
+          <input type="range" min={40} max={120} step={10} value={altitude} onChange={(e) => setAltitude(Number(e.target.value))} />
+          <output className="tnum">{altitude} m</output>
+        </label>
+        <dl className="facts facts-tight">
+          <div>
+            <dt>Hat aralığı</dt>
+            <dd className="tnum">{num(drone.spacingM, 0)} m</dd>
+          </div>
+          <div>
+            <dt>Rota</dt>
+            <dd className="tnum">{num(drone.lengthKm, 1)} km</dd>
+          </div>
+          <div>
+            <dt>Süre</dt>
+            <dd className="tnum">
+              {num(drone.minutes, 0)} dk, {drone.batteries} batarya
+            </dd>
+          </div>
+          <div>
+            <dt>Tahmini POD</dt>
+            <dd className="tnum">{pct(drone.pod, 0)}</dd>
+          </div>
+          <div>
+            <dt>Kamera izi</dt>
+            <dd className="tnum">{num(drone.footprintM, 0)} m</dd>
+          </div>
+          <div>
+            <dt>Geçiş</dt>
+            <dd className="tnum">{drone.legs}</dd>
+          </div>
+        </dl>
+        <p className="hint">
+          70° görüş açılı kamera, %20 bindirme, 8 m/sn hız. {s.landcover} örtüsünde kişiyi görme katsayısı {num(drone.detectionFactor, 2)} kabul
+          edildi; ağaç altı aramada termal kamera önerilir.
+        </p>
+        <div className="drone-actions">
+          <button className="btn" onClick={() => downloadKml(`${incident.code}_${s.code}_dron`, drone, altitude)}>
+            KML indir
+          </button>
+          <button className="btn" onClick={() => downloadGpx(`${incident.code}_${s.code}_dron`, drone, altitude)}>
+            GPX indir
+          </button>
+          <button
+            className="btn btn-quiet"
+            disabled={!team.trim()}
+            onClick={() => apply(api.search(incident.id, `${team.trim()} (dron)`, [{ code: s.code, pod: Math.min(0.95, Math.round(drone.pod * 100) / 100) }]), `${s.code} dron taraması işlendi`)}
+          >
+            Dron taramasını işle
+          </button>
+        </div>
+      </details>
     </section>
   );
 }

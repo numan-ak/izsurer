@@ -18,6 +18,18 @@
   <img alt="Lisans" src="https://img.shields.io/badge/lisans-MIT-E5336D" />
 </p>
 
+<p align="center">
+  <a href="https://numan-ak.github.io/izsurer/"><b>Canlı demoyu aç</b></a>
+  &nbsp;·&nbsp; <a href="docs/yontem.md">Yöntem</a>
+  &nbsp;·&nbsp; <a href="docs/qgis-rehberi.md">QGIS rehberi</a>
+</p>
+
+<p align="center">
+  <a href="https://numan-ak.github.io/izsurer/"><b>Canlı demoyu aç</b></a>
+  &nbsp;·&nbsp; <a href="docs/yontem.md">Yöntem</a>
+  &nbsp;·&nbsp; <a href="docs/qgis-rehberi.md">QGIS rehberi</a>
+</p>
+
 ![Koordinatör ekranı: eş olasılık eğrileri, sektörler ve öncelik sırası](docs/img/koordinator.png)
 
 > **In English.** İzsürer is a search planning system for lost persons in forested terrain. Given the last known
@@ -82,8 +94,14 @@ Ayrıntılı yöntem ve formüller: [docs/yontem.md](docs/yontem.md)
 
 * Dört kayıp kişi profili: demans, toplayıcı, yürüyüşçü, çocuk (kaynaklı mesafe dağılımlarıyla)
 * Eş olasılık eğrileri ve bölgeleri, isteğe bağlı ısı yüzeyi, mesafe halkaları, yürüme süresi çizgileri
-* Dış servise bağlı olmayan, kendi üretilen topoğrafik altlık ve harita etiketleri
+* Çalışma paftası: gerçek DEM'den üretilen kabartma ve eş yükselti eğrileri; yollar OSM sınıfına göre otoyol ve
+  ana yol, köy yolu, stabilize yol ve patika olarak ayrı çizilir. Pafta dışında yerleşim, orman ve göl gösteren
+  vektör bağlam altlığı
 * Olasılık şeridi ve öncelik sırası: tarama işlendiğinde olasılığın sektörlerden alan dışına nasıl aktığı canlı görünür
+* Dron tarama planı: seçilen sektör için uçuş yüksekliğine göre şerit aralığı, çim biçme rotası, süre, batarya
+  sayısı ve arazi örtüsüne göre tahmini POD; rota KML (Google Earth, DJI) ve GPX olarak indirilir, uçuş tek tıkla
+  tarama olarak işlenir
+* Gün ışığı bilgisi: son görülme noktası için gün batımına veya gün doğumuna kalan süre
 * Geri oynatma: aramanın her taramadan sonraki durumu adım adım izlenebilir
 * Görev kartı: sahaya çıkan ekip için A4 yazdırılabilir kart (vektör sektör haritası, hat aralığı,
   hedef POD için gereken iz uzunluğu, profil davranışları, saha kayıt alanları)
@@ -93,11 +111,15 @@ Ayrıntılı yöntem ve formüller: [docs/yontem.md](docs/yontem.md)
 * Anlık senkronizasyon: koordinatör ve saha ekranları aynı anda güncellenir (Server Sent Events)
 * QGIS ile canlı bağlantı: PostGIS görünümleri doğrudan QGIS katmanı olarak açılır
 * GeoTIFF olasılık çıktısı, gündüz ve gece görünümü
-* Sunucusuz GitHub Pages demosu
+* Sunucusuz GitHub Pages demosu: gerçek Sakarya verisiyle hazırlanmış iki vaka tarayıcıda çalışır
 
-| Gece görünümü ve geri oynatma | Görev kartı | Saha ekranı |
-| --- | --- | --- |
-| ![](docs/img/gece-ve-geri-oynatma.png) | ![](docs/img/gorev-karti.png) | ![](docs/img/saha.png) |
+| Dron tarama planı | Gece görünümü ve geri oynatma |
+| --- | --- |
+| ![](docs/img/dron.png) | ![](docs/img/gece-ve-geri-oynatma.png) |
+
+| Görev kartı | Saha ekranı |
+| --- | --- |
+| ![](docs/img/gorev-karti.png) | ![](docs/img/saha.png) |
 
 Arayüzün tasarım dili: [docs/tasarim.md](docs/tasarim.md)
 
@@ -112,10 +134,10 @@ Gereken tek şey [Docker Desktop](https://www.docker.com/products/docker-desktop
 
 | Adres | İçerik |
 | --- | --- |
-| http://localhost:8000 | Koordinatör ekranı |
-| http://localhost:8000/#/saha/&lt;olay&gt; | Saha ekranı |
-| http://localhost:8000/docs | API belgeleri |
-| localhost:5433 | PostGIS (veritabanı, kullanıcı ve parola: `izsurer`) |
+| http://localhost:8077 | Koordinatör ekranı |
+| http://localhost:8077/#/saha/&lt;olay&gt; | Saha ekranı |
+| http://localhost:8077/docs | API belgeleri |
+| localhost:5477 | PostGIS (veritabanı, kullanıcı ve parola: `izsurer`) |
 
 Durdurmak için `stop.bat`.
 
@@ -125,7 +147,7 @@ Durdurmak için `stop.bat`.
 python -m venv .venv && .venv/Scripts/activate        # Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 docker compose up -d db                                # yalnızca PostGIS
-set IZSURER_DB=postgresql://izsurer:izsurer@localhost:5433/izsurer
+set IZSURER_DB=postgresql://izsurer:izsurer@localhost:5477/izsurer
 python -m izsurer synthetic                            # internet gerektirmeyen test alanı
 python -m izsurer prepare sakarya                      # gerçek veri
 python -m izsurer serve --reload

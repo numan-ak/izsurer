@@ -3,6 +3,7 @@ import type { Api } from "../api";
 import type { PickMode } from "../map/MapView";
 import type { Area, Incident, IncidentStatus, IncidentSummary } from "../types";
 import { clock, coordText, dayClock, hours, pct, STATUS_LABEL } from "../format";
+import { daylight } from "../sun";
 
 interface Props {
   incident: Incident | null;
@@ -15,6 +16,8 @@ interface Props {
   setPick: (p: PickMode) => void;
   pendingClue: [number, number] | null;
   clearClue: () => void;
+  runScenario: (id: string) => void;
+  computing: boolean;
 }
 
 const CLUE_KINDS = ["Eşya", "Ayak izi", "Tanık ifadesi", "Telefon sinyali", "Köpek tepkisi", "Diğer"];
@@ -27,6 +30,7 @@ export default function IncidentPanel(p: Props) {
   const total = inc.segments.features.length;
   const pos = Math.max(0, 1 - inc.row_initial / inc.row_poa);
   const prof = inc.profile_info;
+  const sun = daylight(inc.lat, inc.lon);
 
   return (
     <div className="incident">
@@ -68,6 +72,14 @@ export default function IncidentPanel(p: Props) {
             {searched} / {total}
           </dd>
         </div>
+        {sun && (
+          <div className={`daylight ${sun.isDay && sun.remainingMin < 120 ? "is-urgent" : ""}`}>
+            <dt>{sun.label}</dt>
+            <dd className="tnum">
+              {clock(sun.next.toISOString())}, {hours(sun.remainingMin / 60)} sonra
+            </dd>
+          </div>
+        )}
       </dl>
 
       <div className="gauges">
@@ -198,23 +210,10 @@ function ClueForm({ at, onSave, onCancel }: { at: [number, number]; onSave: (kin
 }
 
 function Empty(p: Props) {
-  const [busy, setBusy] = useState<string | null>(null);
   const list = p.incidents.filter((i) => !p.area || i.area === p.area.name);
   const scenarios = p.area?.scenarios ?? [];
-
-  const openScenario = async (id: string) => {
-    if (p.api.demo) {
-      p.openIncident(id);
-      return;
-    }
-    const sc = scenarios.find((s) => s.id === id)!;
-    setBusy(id);
-    const inc = await p.apply(
-      p.api.createIncident({ area: p.area!.name, lon: sc.lon, lat: sc.lat, profile: sc.profile, elapsed_h: sc.elapsed_h ?? null, title: sc.title }),
-    );
-    setBusy(null);
-    if (inc) p.openIncident(inc.id);
-  };
+  const openScenario = (id: string) => p.runScenario(id);
+  const busy = p.computing ? "x" : null;
 
   return (
     <div className="empty">
@@ -234,7 +233,7 @@ function Empty(p: Props) {
                 <button className="scenario" onClick={() => openScenario(s.id)} disabled={busy !== null}>
                   <span className="scenario-title">{s.title}</span>
                   <span className="scenario-note">{s.note}</span>
-                  <span className="scenario-go">{busy === s.id ? "Hesaplanıyor" : p.api.demo ? "Senaryoyu aç" : "Plan oluştur"}</span>
+                  <span className="scenario-go">{busy ? "Hesaplanıyor" : p.api.demo ? "Senaryoyu aç" : "Plan oluştur"}</span>
                 </button>
               </li>
             ))}

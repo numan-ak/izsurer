@@ -22,6 +22,9 @@ from shapely.ops import polygonize, unary_union
 from izsurer.geo import shp_transform as transform
 
 BOUNDARY_KINDS = {"road", "track", "path", "stream"}
+# Sahada izlenebilir sınırlar: ana ve ara yollar, stabilize yollar, patikalar, dereler.
+# Yerleşim içi sokaklar ve hendekler binlerce küçük parça üretir, sınır olarak alınmaz.
+NON_BOUNDARY_CLASSES = {"local", "urban_path", "ditch"}
 
 
 @dataclass
@@ -37,7 +40,7 @@ def _load_lines(path: str, crs: str) -> tuple[list[LineString], list[str]]:
     geoms, kinds = [], []
     for f in data["features"]:
         kind = f["properties"].get("kind")
-        if kind not in BOUNDARY_KINDS:
+        if kind not in BOUNDARY_KINDS or f["properties"].get("cls") in NON_BOUNDARY_CLASSES:
             continue
         g = transform(tr, shape(f["geometry"]))
         if g.is_empty:

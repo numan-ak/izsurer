@@ -13,7 +13,13 @@ Amaç, yorgun ve stres altındaki bir koordinatörün tek bakışta "önce nerey
   görülme noktası için kullanılır. Olasılık için ondan türeyen koyu bir şarap tonu seçilmiştir.
 * **Taranan alan yağlı kalemle taranır.** Gerçek paftalarda koordinatör taranan sektörü kalemle çizgiler; arayüzde
   de taranan sektörler çapraz tarama deseniyle gösterilir.
-* **Hareket yalnızca bir şey değiştiğinde.** Yeni plan açılırken olasılık bölgeleri içten dışa belirir; bir tarama
+* **Çalışma alanı bir paftadır.** Kabartma, eş yükselti eğrileri ve sınıflandırılmış yollar yalnızca verinin
+  hazırlandığı alan içinde çizilir; bu alan haritada hafif gölgeli bir kâğıt sayfa gibi durur. Sayfanın dışında soluk
+  bir vektör bağlam altlığı (yerleşim, orman, göl, ana yollar) konumu kaybettirmez ama dikkati paftadan almaz.
+* **Yol hiyerarşisi okunur.** Ana yollar kenar çizgili ve kalın, köy yolları orta, stabilize yollar kesikli, patikalar
+  noktalıdır. Yerleşim içi sokaklar ve arıklar yalnızca yakınlaştırınca görünür.
+* **Hareket yalnızca bir şey değiştiğinde.** Plan hesaplanırken son görülme noktasından dalga halkaları yayılır ve hangi adımın çalıştığı yazılır; yeni plan
+  açılırken olasılık bölgeleri içten dışa belirir; bir tarama
   işlendiğinde olasılık şeridi ve öncelik sırası yeniden dağılır. Bunun dışında süs hareketi yoktur ve
   "hareketi azalt" sistem tercihine uyulur.
 

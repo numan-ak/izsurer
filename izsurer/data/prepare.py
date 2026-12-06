@@ -61,6 +61,30 @@ def target_grid(bbox, crs: str, res: float) -> tuple[Affine, tuple[int, int]]:
     return Affine(res, 0, xmin, 0, -res, ymax), shape
 
 
+MAJOR_ROADS = {"motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link"}
+MINOR_ROADS = {"tertiary", "tertiary_link", "unclassified", "road"}
+TRAILS = {"path", "bridleway", "via_ferrata"}
+
+
+def road_class(tags: dict) -> str:
+    """Haritada çizim önceliği ve sektör sınırı olup olmayacağı için sınıf."""
+    hw = tags.get("highway")
+    if hw:
+        if hw in MAJOR_ROADS:
+            return "major"
+        if hw in MINOR_ROADS:
+            return "minor"
+        if hw == "track":
+            return "track"
+        if hw in TRAILS:
+            return "trail"
+        if hw in PATH_TYPES:
+            return "urban_path"
+        return "local"
+    ww = tags.get("waterway")
+    return "river" if ww in ("river", "canal") else "stream" if ww == "stream" else "ditch"
+
+
 def classify_way(tags: dict) -> str | None:
     hw = tags.get("highway")
     if hw:
@@ -79,6 +103,7 @@ def classify_way(tags: dict) -> str | None:
 def parse_osm(data: dict, crs: str):
     tr = Transformer.from_crs("EPSG:4326", crs, always_xy=True).transform
     lines: dict[str, list] = {"road": [], "track": [], "path": [], "stream": []}
+    classes: dict[str, list] = {"road": [], "track": [], "path": [], "stream": []}
     water: list = []
     places: list[dict] = []
 
@@ -105,6 +130,7 @@ def parse_osm(data: dict, crs: str):
             kind = classify_way(tags)
             if kind:
                 lines[kind].append(shp_transform(tr, LineString(pts)))
+                classes[kind].append(road_class(tags))
         elif el["type"] == "relation" and tags.get("natural") == "water":
             outer, inner = [], []
             for m in el.get("members", []):
@@ -124,7 +150,7 @@ def parse_osm(data: dict, crs: str):
                     water.append(shp_transform(tr, poly).buffer(0))
             except Exception:  # noqa: BLE001  bozuk çokgen ilişkisini atla
                 pass
-    return lines, water, places
+    return lines, water, places, classes
 
 
 def prepare_area(name: str, log=print, force: bool = False) -> AreaGrid:
@@ -157,7 +183,7 @@ def prepare_area(name: str, log=print, force: bool = False) -> AreaGrid:
 
     log("[4/6] OpenStreetMap verisi")
     osm = fetch_osm(bbox, raw / "osm.json", log)
-    lines, osm_water, places = parse_osm(osm, crs)
+    lines, osm_water, places, classes = parse_osm(osm, crs)
     log("      " + ", ".join(f"{k}: {len(v)}" for k, v in lines.items()) + f", su alanı: {len(osm_water)}")
 
     log("[5/6] Su maskesi ve uzaklık yüzeyleri")
@@ -169,7 +195,26 @@ def prepare_area(name: str, log=print, force: bool = False) -> AreaGrid:
     water_polys = water_polygons_from_mask(water, transform, 0.02e6, res * 0.8)
 
     to_wgs = Transformer.from_crs(crs, "EPSG:4326", always_xy=True).transform
-    feats = [to_feature(shp_transform(to_wgs, g), kind=k) for k, gs in lines.items() for g in gs]
+    # paftanın dışına taşan çizgileri kırp
+    from shapely.geometry import box as _box
+
+    sheet = _box(transform.c, transform.f - shape[0] * res, transform.c + shape[1] * res, transform.f)
+    for k in lines:
+        kept, kept_cls = [], []
+        for g, c in zip(lines[k], classes[k]):
+            if not g.intersects(sheet):
+                continue
+            g2 = g if sheet.contains(g) else g.intersection(sheet)
+            for part in getattr(g2, "geoms", [g2]):
+                if part.geom_type == "LineString" and part.length > 0:
+                    kept.append(part)
+                    kept_cls.append(c)
+        lines[k], classes[k] = kept, kept_cls
+    feats = [
+        to_feature(shp_transform(to_wgs, g), kind=k, cls=c)
+        for k, gs in lines.items()
+        for g, c in zip(gs, classes[k])
+    ]
     _dump(root / "lines.geojson", feats)
     _dump(root / "water.geojson", [to_feature(shp_transform(to_wgs, g), kind="water") for g in water_polys])
     _dump(root / "places.geojson", places)

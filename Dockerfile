@@ -13,6 +13,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
+# rasterio tekerleği GDAL'ı içinde taşır ama libexpat'ı sistemden bekler; slim imajda yoktur
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libexpat1 libstdc++6 zlib1g \
+ && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt ./
 RUN pip install -r requirements.txt
 COPY izsurer ./izsurer

@@ -74,7 +74,7 @@ uygulayabilirsiniz.
 
 ## 6. Canlı PostGIS bağlantısı
 
-1. Tarayıcı panelinde **PostgreSQL › Yeni Bağlantı**: sunucu `localhost`, port `5433`, veritabanı `izsurer`,
+1. Tarayıcı panelinde **PostgreSQL › Yeni Bağlantı**: sunucu `localhost`, port `5477`, veritabanı `izsurer`,
    kullanıcı ve parola `izsurer`.
 2. `izsurer` şemasındaki görünümleri ekleyin:
 

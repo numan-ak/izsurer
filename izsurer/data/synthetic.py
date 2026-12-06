@@ -151,7 +151,8 @@ def build_synthetic(out_root: Path, size: int = 520, res: float = 30.0, seed: in
     water_polys = water_polygons_from_mask(water, transform, 0.05e6, res)
 
     out_root.mkdir(parents=True, exist_ok=True)
-    feats = [to_feature(shp_transform(to_wgs, g), kind=k) for k, gs in lines.items() for g in gs]
+    cls_of = {"road": "minor", "track": "track", "path": "trail", "stream": "stream"}
+    feats = [to_feature(shp_transform(to_wgs, g), kind=k, cls=cls_of[k]) for k, gs in lines.items() for g in gs]
     (out_root / "lines.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feats}), encoding="utf-8")
     wfeats = [to_feature(shp_transform(to_wgs, g), kind="water") for g in water_polys]
     (out_root / "water.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": wfeats}), encoding="utf-8")

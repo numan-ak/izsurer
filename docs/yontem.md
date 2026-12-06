@@ -9,11 +9,27 @@ sunum için temel kaynak olarak hazırlanmıştır.
 | --- | --- | --- |
 | Yükselti | Copernicus DEM GLO-30 | Bulut uyumlu GeoTIFF'ten pencere okuma, UTM 36N dilimine (EPSG:32636) bilineer yeniden örnekleme, 30 m |
 | Arazi örtüsü | ESA WorldCover 2021 v200, 10 m | 30 m ızgaraya çoğunluk (mode) yeniden örnekleme |
-| Yol, patika, dere | OpenStreetMap, Overpass API | `highway` ve `waterway` etiketlerine göre sınıflandırma, rasterleştirme |
+| Yol, patika, dere | OpenStreetMap, Overpass API | `highway` ve `waterway` etiketlerine göre sınıflandırma, pafta sınırında kırpma, rasterleştirme |
 | Su alanları | WorldCover sınıf 80 ve OSM `natural=water` | Maske birleştirme, açma morfolojisi, vektörleştirme |
 
 Tüm katmanlar aynı ızgaraya hizalanır. Her çizgisel unsur için Öklid uzaklık dönüşümüyle (`distance_transform_edt`)
 "unsura uzaklık" yüzeyi üretilir. Bu yüzeyler arama motorunun girdisi olduğu gibi QGIS'e de GeoTIFF olarak aktarılır.
+
+Çizgisel unsurlar ayrıca haritada çizim önceliği ve sektör sınırı olup olmayacakları için sınıflandırılır:
+
+| Sınıf | OSM etiketi | Haritada | Sektör sınırı |
+| --- | --- | --- | --- |
+| Otoyol ve ana yol | `motorway`, `trunk`, `primary`, `secondary` | Kalın, kenar çizgili | Evet |
+| Köy yolu | `tertiary`, `unclassified` | Orta kalınlık | Evet |
+| Stabilize yol | `track` | Kesikli | Evet |
+| Patika | `path`, `bridleway` | İnce noktalı | Evet |
+| Yerleşim içi yol | `residential`, `service` ve benzerleri | Yakın ölçekte, ince | Hayır |
+| Yaya yolu | `footway`, `steps` ve benzerleri | Yakın ölçekte, ince | Hayır |
+| Nehir ve dere | `river`, `canal`, `stream` | Mavi | Evet |
+| Arık ve kanal | `ditch`, `drain` | Yalnızca yakın ölçekte | Hayır |
+
+Yerleşim içi sokaklar ve arıklar sınır olarak kullanılsaydı köy içinde onlarca anlamsız küçük parça oluşurdu;
+sahada ekip bunları ayrı sektör olarak takip edemez. Bu ayrım hesaplama süresini de yaklaşık üçte birine indirir.
 
 ## 2. Yürüme süresi yüzeyi
 
@@ -113,7 +129,8 @@ yol boyunca ince saçaklar oluşmaması için yaklaşık 120 m Gauss yumuşatmas
 
 1. Arama alanı = %95 dairesi ∩ veri kapsamı − su alanları.
 2. Yol, stabilize yol, patika ve dereler alan sınırıyla birlikte düğümlenir ve poligonlaştırılır (`shapely.polygonize`).
-   Bu, sahada ekiplerin kolayca izleyebileceği doğal sınırlar üretir.
+   Bu, sahada ekiplerin kolayca izleyebileceği doğal sınırlar üretir. Yerleşim içi yollar, yaya yolları ve arıklar
+   sınır olarak kullanılmaz (bölüm 1).
 3. Hedef sektör alanı uzaklıkla büyür:
    `A_hedef(d) = A0 · (1 + d / q50)^1.5`, `A0 = π·q50² / 20` (0.06 ile 1 km² arası), üst sınır 6 km².
    Hedefin 1.6 katından büyük sektörler dörtlü ağaç (quadtree) mantığıyla bölünür.
@@ -162,7 +179,31 @@ POS_kümülatif = 1 − ROW0 / ROW
 ROW yükseldikçe arama alanının dışında olma ihtimali artar; bu, alanın genişletilmesi veya senaryonun gözden
 geçirilmesi için bir uyarıdır.
 
-## 6. Doğrulama önerisi
+## 6. Dron tarama planı
+
+Seçilen sektör için termal veya görüntü kameralı bir dronun izleyeceği "çim biçme" (lawnmower) rotası üretilir.
+
+```
+Kamera izi genişliği     F = 2 · h · tan(HFOV / 2)            h: uçuş yüksekliği, HFOV = 70°
+Hat aralığı              S = F · (1 − b)                      b = 0.20 bindirme
+Etkin tespit genişliği   W = F · k_arazi
+Tespit olasılığı         POD = 1 − e^(−W · L / A)             L: rota uzunluğu, A: sektör alanı
+Süre                     t = L / v + n_dönüş · 8 sn          v = 8 m/sn
+Batarya sayısı           ⌈ t / 22 dk ⌉
+```
+
+1. Sektörün en büyük parçasının köşeleri yerel düzlem koordinatlarına çevrilir ve temel bileşen analiziyle (PCA)
+   ana ekseni bulunur. Hatlar bu eksene paralel çizilir; böylece uzun sektörlerde dönüş sayısı en aza iner.
+2. Her hat, sektör poligonuyla kesiştirilir (tarama çizgisi ve kenar kesişimi). İçeride kalan parçalar sırayla
+   bir ileri bir geri birleştirilerek tek bir rota elde edilir.
+3. `k_arazi`, kişinin havadan görülebilme katsayısıdır: ağaçlık 0.30, çalılık 0.55, çayır 0.85, tarım alanı 0.80,
+   yapılaşmış alan 0.50, çıplak alan 0.90. Ağaç örtüsü altında görsel kamera zayıf kaldığı için arayüz bu durumda
+   termal kamera önerir.
+
+Rota KML (Google Earth ve DJI uçuş planlayıcıları) ve GPX olarak indirilir. "Dron taramasını işle" düğmesi uçuşu,
+hesaplanan POD ile normal bir tarama gibi Bayes güncellemesine sokar.
+
+## 7. Doğrulama önerisi
 
 Model, sonuçlanmış gerçek bir vakada şöyle sınanabilir:
 

@@ -17,3 +17,6 @@ web/dist-demo/
 .env
 .DS_Store
 Thumbs.db
+
+# start.bat hata kaydı
+baslatma_kaydi.txt

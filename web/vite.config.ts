@@ -7,6 +7,6 @@ export default defineConfig(({ mode }) => ({
   base: mode === "demo" ? "./" : "/",
   publicDir: mode === "demo" ? "public-demo" : "public",
   define: { __DEMO__: JSON.stringify(mode === "demo") },
-  server: { proxy: { "/api": "http://127.0.0.1:8000" } },
+  server: { proxy: { "/api": "http://127.0.0.1:8077" } },
   build: { outDir: mode === "demo" ? "dist-demo" : "dist", chunkSizeWarningLimit: 1200 },
 }));

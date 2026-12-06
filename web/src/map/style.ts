@@ -1,3 +1,4 @@
+import type maplibregl from "maplibre-gl";
 import type { StyleSpecification, LayerSpecification, SourceSpecification } from "maplibre-gl";
 import type { Incident } from "../types";
 
@@ -30,6 +31,10 @@ export const PALETTE = {
     team: "#2F6FB0",
     prob: "#8E1F3F",
     probFill: [0.34, 0.22, 0.13, 0.06],
+    baseWood: "#D3DCCD",
+    baseFarm: "#DFE4D8",
+    baseTown: "#D7DAD3",
+    baseRoad: "#9AA39C",
   },
   dark: {
     paper: "#121A18",
@@ -46,6 +51,10 @@ export const PALETTE = {
     team: "#6FA8E0",
     prob: "#F07A98",
     probFill: [0.4, 0.26, 0.15, 0.07],
+    baseWood: "#17221E",
+    baseFarm: "#1A2420",
+    baseTown: "#1E2724",
+    baseRoad: "#3E4A45",
   },
 };
 
@@ -62,6 +71,7 @@ export interface StyleInput {
   selected: string | null;
   draft: GeoJSON.FeatureCollection | null;
   user: [number, number] | null;
+  drone?: GeoJSON.Feature | null;
 }
 
 export function buildStyle(s: StyleInput): StyleSpecification {
@@ -69,6 +79,36 @@ export function buildStyle(s: StyleInput): StyleSpecification {
   const sources: Record<string, SourceSpecification> = {};
   const layers: LayerSpecification[] = [{ id: "paper", type: "background", paint: { "background-color": c.paper } }];
   const raster = s.basemap !== "topo";
+
+  if (s.basemap === "topo") {
+    // Çalışma alanının dışındaki bağlam: OpenFreeMap vektör karoları, projenin renkleriyle ve etiketsiz
+    sources.base = { type: "vector", url: "https://tiles.openfreemap.org/planet" };
+    const b = (id: string, layer: Omit<LayerSpecification, "id" | "source">) => layers.push({ id, source: "base", ...layer } as LayerSpecification);
+    b("base-farm", { type: "fill", "source-layer": "landcover", filter: ["in", ["get", "class"], ["literal", ["farmland", "grass"]]], paint: { "fill-color": c.baseFarm } } as never);
+    b("base-wood", { type: "fill", "source-layer": "landcover", filter: ["==", ["get", "class"], "wood"], paint: { "fill-color": c.baseWood } } as never);
+    b("base-town", { type: "fill", "source-layer": "landuse", filter: ["in", ["get", "class"], ["literal", ["residential", "industrial", "commercial"]]], paint: { "fill-color": c.baseTown } } as never);
+    b("base-water", { type: "fill", "source-layer": "water", paint: { "fill-color": c.water, "fill-opacity": 0.75 } } as never);
+    b("base-waterway", { type: "line", "source-layer": "waterway", paint: { "line-color": c.waterLine, "line-width": 0.6, "line-opacity": 0.5 } } as never);
+    b("base-roads", {
+      type: "line",
+      "source-layer": "transportation",
+      filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary"]]],
+      paint: { "line-color": c.baseRoad, "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.4, 13, 1.8] },
+    } as never);
+    b("base-roads-minor", {
+      type: "line",
+      "source-layer": "transportation",
+      minzoom: 11,
+      filter: ["in", ["get", "class"], ["literal", ["tertiary", "minor"]]],
+      paint: { "line-color": c.baseRoad, "line-width": 0.6, "line-opacity": 0.7 },
+    } as never);
+    b("base-boundary", {
+      type: "line",
+      "source-layer": "boundary",
+      filter: ["all", ["<=", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
+      paint: { "line-color": c.ink2, "line-width": 1, "line-dasharray": [4, 2, 1, 2], "line-opacity": 0.5 },
+    } as never);
+  }
 
   if (s.basemap === "uydu") {
     sources.base = {
@@ -97,6 +137,14 @@ export function buildStyle(s: StyleInput): StyleSpecification {
 
   if (s.area) {
     const u = (f: string) => s.layerUrl(s.area!.name, f);
+    const sheet = s.area.hillshade ? [...s.area.hillshade, s.area.hillshade[0]] : null;
+    if (sheet && !raster) {
+      sources.sheet = { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [sheet] } } };
+      layers.push(
+        { id: "sheet-shadow", type: "line", source: "sheet", paint: { "line-color": c.ink, "line-width": 10, "line-blur": 10, "line-opacity": s.theme === "dark" ? 0.5 : 0.18, "line-translate": [0, 4] } },
+        { id: "sheet", type: "fill", source: "sheet", paint: { "fill-color": c.paper } },
+      );
+    }
     if (s.area.hillshade && !raster) {
       sources.hillshade = { type: "image", url: u("hillshade.png"), coordinates: s.area.hillshade as [[number, number], [number, number], [number, number], [number, number]] };
       layers.push({ id: "hillshade", type: "raster", source: "hillshade", paint: { "raster-opacity": s.theme === "dark" ? 0.55 : 0.9, "raster-fade-duration": 0 } });
@@ -120,44 +168,54 @@ export function buildStyle(s: StyleInput): StyleSpecification {
         },
       });
     }
+    // çizgisel unsurlar: sınıfa göre hiyerarşi
+    const cls = (v: string | string[]) => (Array.isArray(v) ? ["in", ["get", "cls"], ["literal", v]] : ["==", ["get", "cls"], v]) as unknown as maplibregl.FilterSpecification;
+    const w = (z10: number, z15: number) => ["interpolate", ["exponential", 1.4], ["zoom"], 10, z10, 15, z15] as unknown as number;
+    const roadCol = raster ? "#FFFFFF" : c.road;
+    const trackCol = raster ? "#F5E6C8" : c.track;
     layers.push(
+      { id: "ditches", type: "line", source: "lines", minzoom: 13, filter: cls("ditch"), paint: { "line-color": c.waterLine, "line-width": 0.6, "line-opacity": 0.6 } },
+      { id: "streams", type: "line", source: "lines", filter: cls("stream"), paint: { "line-color": c.waterLine, "line-width": w(0.5, 1.6), "line-opacity": raster ? 0.9 : 0.85 } },
+      { id: "rivers", type: "line", source: "lines", filter: cls("river"), paint: { "line-color": c.waterLine, "line-width": w(1.2, 3.4), "line-opacity": 0.9 } },
       {
-        id: "streams",
+        id: "roads-local",
         type: "line",
         source: "lines",
-        filter: ["==", ["get", "kind"], "stream"],
-        paint: { "line-color": c.waterLine, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.5, 15, 1.6], "line-opacity": raster ? 0.9 : 0.8 },
+        minzoom: 11.5,
+        filter: cls(["local", "urban_path"]),
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": roadCol, "line-width": w(0.25, 1.3), "line-opacity": ["interpolate", ["linear"], ["zoom"], 11.5, 0, 13, 0.45] },
+      },
+      { id: "tracks-osm", type: "line", source: "lines", filter: cls("track"), paint: { "line-color": trackCol, "line-width": w(0.6, 1.9), "line-dasharray": [5, 1.5] } },
+      { id: "paths", type: "line", source: "lines", filter: cls("trail"), paint: { "line-color": trackCol, "line-width": w(0.6, 1.6), "line-dasharray": [2, 1.5] } },
+      {
+        id: "roads-minor",
+        type: "line",
+        source: "lines",
+        filter: cls("minor"),
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": roadCol, "line-width": w(0.55, 2.2), "line-opacity": 0.75 },
       },
       {
-        id: "tracks-osm",
+        id: "roads-major-casing",
         type: "line",
         source: "lines",
-        filter: ["==", ["get", "kind"], "track"],
-        paint: {
-          "line-color": raster ? "#F5E6C8" : c.track,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.7, 15, 2],
-          "line-dasharray": [5, 1.5],
-        },
+        filter: cls("major"),
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": raster ? "rgba(0,0,0,.35)" : c.paper, "line-width": w(2, 5.4) },
       },
       {
-        id: "paths",
+        id: "roads-major",
         type: "line",
         source: "lines",
-        filter: ["==", ["get", "kind"], "path"],
-        paint: {
-          "line-color": raster ? "#F5E6C8" : c.path,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 15, 1.6],
-          "line-dasharray": [2, 1.5],
-        },
-      },
-      {
-        id: "roads",
-        type: "line",
-        source: "lines",
-        filter: ["==", ["get", "kind"], "road"],
-        paint: { "line-color": raster ? "#FFFFFF" : c.road, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 15, 2.6], "line-opacity": 0.85 },
+        filter: cls("major"),
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": roadCol, "line-width": w(1.1, 3.4), "line-opacity": 0.9 },
       },
     );
+    if (sheet && !raster) {
+      layers.push({ id: "sheet-frame", type: "line", source: "sheet", paint: { "line-color": c.ink, "line-width": 1.4 } });
+    }
   }
 
   const inc = s.incident;
@@ -294,6 +352,14 @@ export function buildStyle(s: StyleInput): StyleSpecification {
         source: "points",
         paint: { "circle-radius": 3, "circle-color": ["match", ["get", "kind"], "ipp", c.tape, "found", "#2E9E5B", c.team] },
       },
+    );
+  }
+
+  if (s.drone) {
+    sources.drone = { type: "geojson", data: s.drone };
+    layers.push(
+      { id: "drone-casing", type: "line", source: "drone", paint: { "line-color": c.halo, "line-width": 3.4 } },
+      { id: "drone", type: "line", source: "drone", layout: { "line-join": "round" }, paint: { "line-color": c.team, "line-width": 1.6 } },
     );
   }
 
