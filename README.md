@@ -22,12 +22,8 @@
   <a href="https://numan-ak.github.io/izsurer/"><b>Canlı demoyu aç</b></a>
   &nbsp;·&nbsp; <a href="docs/yontem.md">Yöntem</a>
   &nbsp;·&nbsp; <a href="docs/qgis-rehberi.md">QGIS rehberi</a>
-</p>
-
-<p align="center">
-  <a href="https://numan-ak.github.io/izsurer/"><b>Canlı demoyu aç</b></a>
-  &nbsp;·&nbsp; <a href="docs/yontem.md">Yöntem</a>
-  &nbsp;·&nbsp; <a href="docs/qgis-rehberi.md">QGIS rehberi</a>
+  &nbsp;·&nbsp; <a href="docs/rapor/Izsurer_Rapor.pdf">Proje raporu</a>
+  &nbsp;·&nbsp; <a href="docs/sunum/Izsurer_Sunum.pdf">Sunum</a>
 </p>
 
 ![Koordinatör ekranı: eş olasılık eğrileri, sektörler ve öncelik sırası](docs/img/koordinator.png)
@@ -196,7 +192,7 @@ izsurer/
   db/          PostGIS şeması, Bayes fonksiyonu, QGIS görünümleri
   api/         FastAPI uç noktaları, canlı yayın
 web/           React + MapLibre arayüzü (koordinatör, saha, demo)
-docs/          yöntem, QGIS rehberi
+docs/          yöntem, QGIS rehberi, rapor ve sunum
 tests/         birim ve uçtan uca testler
 ```
 
@@ -228,6 +224,14 @@ tests/         birim ve uçtan uca testler
 * Doherty, P. J., Guo, Q., Doke, J., Ferguson, D. (2014). An analysis of probability of area techniques for missing persons in Yosemite National Park. *Applied Geography*, 47, 99–110.
 * Jacobs, M. (2016). *Terrain Based Probability Models for SAR.* Mountain Rescue Association.
 * Twardy, C. R., Koester, R. J., Gatt, R. *Missing Person Behaviour: An Australian Study.* Australian National SAR Council raporu.
+
+## Rapor ve sunum
+
+Proje, Sakarya Üniversitesi Bilgisayar Mühendisliği Bölümü **Coğrafi Bilgi Sistemlerine Giriş** dersi
+(Prof. Dr. Nejat YUMUŞAK) için dönem projesi olarak hazırlanmıştır.
+
+* Rapor: [PDF](docs/rapor/Izsurer_Rapor.pdf), [Word](docs/rapor/Izsurer_Rapor.docx)
+* Sunum: [PDF](docs/sunum/Izsurer_Sunum.pdf), [PowerPoint](docs/sunum/Izsurer_Sunum.pptx)
 
 ## Lisans
 
