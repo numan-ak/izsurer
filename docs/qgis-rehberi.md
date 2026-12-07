@@ -3,6 +3,10 @@
 Bu rehber, İzsürer'in ürettiği katmanları QGIS'te açmayı, arama planını QGIS araçlarıyla adım adım yeniden üretmeyi
 ve canlı arama verisini PostGIS üzerinden izlemeyi anlatır. QGIS 3.34 veya üstü önerilir.
 
+**En kısa yol:** depodaki `qgis/izsurer.qgz` projesini açın. Katmanlar, semboloji ve dört baskı düzeni hazırdır;
+iki örnek vakanın katmanları `qgis/ornek_vakalar.gpkg` içindedir. Aşağıdaki adımlar aynı sonuca QGIS araçlarıyla
+sıfırdan nasıl ulaşılacağını gösterir.
+
 Önce `start.bat` ile uygulamayı en az bir kez çalıştırın. Katmanlar şu klasöre yazılır:
 
 ```

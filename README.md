@@ -164,10 +164,28 @@ Testler: `pytest` (PostGIS testleri için `IZSURER_TEST_DB` ortam değişkenini 
 
 ## QGIS ile kullanım
 
-Hazırlanan katmanlar `data/areas/sakarya/qgis` klasörüne yazılır: yükselti, eğim, arazi örtüsü (renk tablosuyla),
-hız çarpanı ve çizgisel unsur uzaklıkları. Canlı arama verisi için QGIS'te PostGIS bağlantısı kurup
-`izsurer.v_segment_live`, `izsurer.v_track` ve `izsurer.v_incident` görünümlerini açın; ekipler tarama işledikçe
-katmanı yenilemeniz yeterlidir. Analizin QGIS araçlarıyla adım adım yeniden üretimi: [docs/qgis-rehberi.md](docs/qgis-rehberi.md)
+**Hazır proje.** `qgis/izsurer.qgz` dosyasını QGIS 3.34 veya üstüyle açın. Proje göreli yollarla kaydedilmiştir:
+altlık katmanlarını `data/areas/sakarya` klasöründen (veri bir kez hazırlandıktan sonra), iki örnek vakanın sektör,
+eş olasılık ve son görülme katmanlarını `qgis/ornek_vakalar.gpkg` dosyasından okur. Projede dört baskı düzeni vardır:
+çalışma alanı, yürüme süresi girdileri ve iki vakanın olasılık haritaları.
+
+| Çalışma alanı | Eğim ve yürüme hızı çarpanı |
+| --- | --- |
+| ![](docs/img/qgis_01_calisma_alani.jpg) | ![](docs/img/qgis_02_egim_ve_hiz.jpg) |
+
+| Sapanca vakası | Geyve vakası |
+| --- | --- |
+| ![](docs/img/qgis_03_olasilik_sapanca.jpg) | ![](docs/img/qgis_04_olasilik_geyve.jpg) |
+
+QGIS'in Bölgesel istatistikler aracıyla sektörler üzerinde toplanan olasılık, uygulamanın POA değerlerinden en fazla
+0,1 yüzde puan farklıdır (Sapanca 228, Geyve 177 sektör).
+
+**Katmanlar.** Hazırlanan katmanlar `data/areas/sakarya/qgis` klasörüne yazılır: yükselti, eğim, arazi örtüsü (renk
+tablosuyla), hız çarpanı ve çizgisel unsur uzaklıkları.
+
+**Canlı arama.** QGIS'te PostGIS bağlantısı kurup `izsurer.v_segment_live`, `izsurer.v_track` ve `izsurer.v_incident`
+görünümlerini açın; ekipler tarama işledikçe katmanı yenilemeniz yeterlidir. Analizin QGIS araçlarıyla adım adım
+yeniden üretimi: [docs/qgis-rehberi.md](docs/qgis-rehberi.md)
 
 ## Proje yapısı
 
