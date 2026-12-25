@@ -1,6 +1,8 @@
 import type maplibregl from "maplibre-gl";
 import type { StyleSpecification, LayerSpecification, SourceSpecification } from "maplibre-gl";
 import type { Incident } from "../types";
+import { num } from "../format";
+import { L, tx } from "../i18n";
 
 export type Theme = "light" | "dark";
 export type Basemap = "topo" | "uydu" | "osm";
@@ -125,7 +127,7 @@ export function buildStyle(s: StyleInput): StyleSpecification {
       tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
       tileSize: 256,
       maxzoom: 19,
-      attribution: "© OpenStreetMap katkıcıları",
+      attribution: L("© OpenStreetMap katkıcıları", "© OpenStreetMap contributors"),
     };
     layers.push({
       id: "base",
@@ -326,10 +328,10 @@ export function buildStyle(s: StyleInput): StyleSpecification {
       data: {
         type: "FeatureCollection",
         features: [
-          { type: "Feature", geometry: { type: "Point", coordinates: [inc.lon, inc.lat] }, properties: { kind: "ipp", label: "Son görülme" } },
+          { type: "Feature", geometry: { type: "Point", coordinates: [inc.lon, inc.lat] }, properties: { kind: "ipp", label: L("Son görülme", "Last seen") } },
           ...inc.clues.map((cl) => ({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [cl.lon, cl.lat] }, properties: { kind: "clue", label: cl.kind } })),
           ...(inc.found_lon != null && inc.found_lat != null
-            ? [{ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [inc.found_lon, inc.found_lat] }, properties: { kind: "found", label: "Bulunma noktası" } }]
+            ? [{ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [inc.found_lon, inc.found_lat] }, properties: { kind: "found", label: L("Bulunma noktası", "Found here") } }]
             : []),
         ],
       },
@@ -400,7 +402,7 @@ export function hatchImage(theme: Theme): ImageData {
 
 /** Taslak halkalar: kuş uçuşu %25 ile %95 çevreleri */
 export function draftRings(lon: number, lat: number, q: number[]): GeoJSON.FeatureCollection {
-  const labels = ["%25", "%50", "%75", "%95"];
+  const labels = ["%25", "%50", "%75", "%95"].map((x) => tx(x));
   const kmPerDegLat = 110.574;
   const kmPerDegLon = 111.32 * Math.cos((lat * Math.PI) / 180);
   const features: GeoJSON.Feature[] = q.map((km, i) => ({
@@ -412,7 +414,7 @@ export function draftRings(lon: number, lat: number, q: number[]): GeoJSON.Featu
         return [lon + (km * Math.sin(a)) / kmPerDegLon, lat + (km * Math.cos(a)) / kmPerDegLat];
       }),
     },
-    properties: { label: `${labels[i]}, ${String(km).replace(".", ",")} km` },
+    properties: { label: `${labels[i]}, ${num(km, 1)} km` },
   }));
   features.push({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: {} });
   return { type: "FeatureCollection", features };

@@ -1,5 +1,6 @@
 import type { Profile, ProfileKey } from "../types";
 import { coordText, hours, num } from "../format";
+import { L, tx } from "../i18n";
 
 export interface Draft {
   lon: number | null;
@@ -36,28 +37,30 @@ export default function PlanForm({ draft, setDraft, profiles, picking, startPick
         if (ready) onSubmit(draft);
       }}
     >
-      <h2>Yeni arama planı</h2>
+      <h2>{L("Yeni arama planı", "New search plan")}</h2>
       {demo && (
         <p className="note">
-          Bu demo sürümünde plan hesaplanmaz. Halkaları görmek için nokta seçebilirsiniz; kendi noktanız için yerel kurulumu
-          çalıştırın.
+          {L(
+            "Bu demo sürümünde plan hesaplanmaz. Halkaları görmek için nokta seçebilirsiniz; kendi noktanız için yerel kurulumu çalıştırın.",
+            "The demo does not compute plans. You can pick a point to see the rings; run the local setup for your own point.",
+          )}
         </p>
       )}
 
       <fieldset>
-        <legend>Son görülme noktası</legend>
+        <legend>{L("Son görülme noktası", "Last known point")}</legend>
         {ready ? (
           <p className="coord">
             {coordText(draft.lon!, draft.lat!)}
             <button type="button" className="link" onClick={startPick}>
-              Değiştir
+              {L("Değiştir", "Change")}
             </button>
           </p>
         ) : (
           <p className={`pick-prompt ${picking ? "is-active" : ""}`}>
-            {picking ? "Haritada noktaya tıklayın." : (
+            {picking ? L("Haritada noktaya tıklayın.", "Click a point on the map.") : (
               <button type="button" className="link" onClick={startPick}>
-                Haritadan seç
+                {L("Haritadan seç", "Pick on the map")}
               </button>
             )}
           </p>
@@ -65,28 +68,31 @@ export default function PlanForm({ draft, setDraft, profiles, picking, startPick
       </fieldset>
 
       <fieldset>
-        <legend>Kayıp kişi profili</legend>
+        <legend>{L("Kayıp kişi profili", "Missing person profile")}</legend>
         <div className="profile-list" role="radiogroup">
           {profiles.map((p) => (
             <label key={p.key} className={`profile-option ${draft.profile === p.key ? "is-on" : ""}`}>
               <input type="radio" name="profile" value={p.key} checked={draft.profile === p.key} onChange={() => setDraft({ ...draft, profile: p.key })} />
-              <span className="profile-name">{p.label}</span>
+              <span className="profile-name">{tx(p.label)}</span>
               <span className="profile-dist">
-                Yarısı {num(p.distance_km.q50, 1)} km, %95'i {num(p.distance_km.q95, 1)} km içinde
+                {L(
+                  `Yarısı ${num(p.distance_km.q50, 1)} km, %95'i ${num(p.distance_km.q95, 1)} km içinde`,
+                  `Half within ${num(p.distance_km.q50, 1)} km, 95% within ${num(p.distance_km.q95, 1)} km`,
+                )}
               </span>
             </label>
           ))}
         </div>
         {sel && (
           <p className="source">
-            {sel.source}
-            {sel.is_proxy && " Bu profil için yerine geçen bir dağılım kullanılıyor."}
+            {tx(sel.source)}
+            {sel.is_proxy && L(" Bu profil için yerine geçen bir dağılım kullanılıyor.", " A stand-in distribution is used for this profile.")}
           </p>
         )}
       </fieldset>
 
       <fieldset>
-        <legend>Kaybolmadan bu yana geçen süre</legend>
+        <legend>{L("Kaybolmadan bu yana geçen süre", "Time since they went missing")}</legend>
         <div className="elapsed">
           <input
             type="range"
@@ -98,24 +104,24 @@ export default function PlanForm({ draft, setDraft, profiles, picking, startPick
               const i = Number(e.target.value);
               setDraft({ ...draft, elapsed_h: i >= ELAPSED_STEPS.length ? null : ELAPSED_STEPS[i] });
             }}
-            aria-valuetext={draft.elapsed_h == null ? "Bilinmiyor" : hours(draft.elapsed_h)}
+            aria-valuetext={draft.elapsed_h == null ? L("Bilinmiyor", "Unknown") : hours(draft.elapsed_h)}
           />
-          <output>{draft.elapsed_h == null ? "Bilinmiyor" : hours(draft.elapsed_h)}</output>
+          <output>{draft.elapsed_h == null ? L("Bilinmiyor", "Unknown") : hours(draft.elapsed_h)}</output>
         </div>
-        <p className="hint">Süre bilinirse kişinin yürüyerek ulaşamayacağı yerler plandan çıkarılır.</p>
+        <p className="hint">{L("Süre bilinirse kişinin yürüyerek ulaşamayacağı yerler plandan çıkarılır.", "If the time is known, places they could not have walked to are left out.")}</p>
       </fieldset>
 
       <label className="field">
-        <span>Arama adı</span>
-        <input type="text" value={draft.title} placeholder="ör. Muradiye, kestane toplayıcı" onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={80} />
+        <span>{L("Arama adı", "Search name")}</span>
+        <input type="text" value={draft.title} placeholder={L("ör. Muradiye, kestane toplayıcı", "e.g. Muradiye, chestnut gatherer")} onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={80} />
       </label>
 
       <div className="form-actions">
         <button type="button" className="btn btn-quiet" onClick={onCancel}>
-          Vazgeç
+          {L("Vazgeç", "Cancel")}
         </button>
         <button type="submit" className="btn btn-primary" disabled={!ready || busy || demo}>
-          {busy ? "Hesaplanıyor" : "Planı oluştur"}
+          {busy ? L("Hesaplanıyor", "Computing") : L("Planı oluştur", "Create the plan")}
         </button>
       </div>
     </form>

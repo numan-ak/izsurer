@@ -3,6 +3,7 @@ import { api } from "../api";
 import type { Incident } from "../types";
 import { coordText, km2, num, pct } from "../format";
 import { Mark } from "./TopBar";
+import { L, LOCALE, tx } from "../i18n";
 
 /**
  * Görev kartı: sahaya çıkan ekibe verilen A4 sayfa.
@@ -79,8 +80,8 @@ export default function TaskCard({ id, code }: { id: string; code: string }) {
     return { proj, inView, path, metersPerPx };
   }, [seg]);
 
-  if (err) return <p className="card-msg">Görev kartı açılamadı: {err}</p>;
-  if (!inc || !seg || !view) return <p className="card-msg">Görev kartı hazırlanıyor</p>;
+  if (err) return <p className="card-msg">{L("Görev kartı açılamadı", "Could not open the task card")}: {err}</p>;
+  if (!inc || !seg || !view) return <p className="card-msg">{L("Görev kartı hazırlanıyor", "Preparing the task card")}</p>;
 
   const s = seg.properties;
   const A = s.area_km2 * 1e6;
@@ -89,16 +90,16 @@ export default function TaskCard({ id, code }: { id: string; code: string }) {
   const features = (fc: GeoJSON.FeatureCollection | null, pred?: (p: GeoJSON.GeoJsonProperties) => boolean) =>
     (fc?.features ?? []).filter((f) => !pred || pred(f.properties)).flatMap((f) => ringsOf(f.geometry)).filter(view.inView);
   const prof = inc.profile_info;
-  const today = new Date().toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" });
+  const today = new Date().toLocaleDateString(LOCALE, { day: "2-digit", month: "long", year: "numeric" });
 
   return (
     <div className="card-page">
       <div className="card-tools no-print">
         <button className="btn btn-primary" onClick={() => window.print()}>
-          Yazdır veya PDF kaydet
+          {L("Yazdır veya PDF kaydet", "Print or save as PDF")}
         </button>
         <button className="btn btn-quiet" onClick={() => window.close()}>
-          Kapat
+          {L("Kapat", "Close")}
         </button>
       </div>
       <article className="card">
@@ -106,30 +107,30 @@ export default function TaskCard({ id, code }: { id: string; code: string }) {
           <div className="card-brand">
             <Mark />
             <div>
-              <p className="card-kicker">Görev kartı</p>
+              <p className="card-kicker">{L("Görev kartı", "Task card")}</p>
               <h1>
-                Sektör {s.code}
+                {L("Sektör", "Sector")} {s.code}
                 <span>{inc.code}</span>
               </h1>
             </div>
           </div>
           <dl className="card-meta">
             <div>
-              <dt>Arama</dt>
-              <dd>{inc.title}</dd>
+              <dt>{L("Arama", "Search")}</dt>
+              <dd>{tx(inc.title)}</dd>
             </div>
             <div>
-              <dt>Ekip</dt>
-              <dd>{s.assigned_team ?? "................................"}</dd>
+              <dt>{L("Ekip", "Team")}</dt>
+              <dd>{tx(s.assigned_team) ?? "................................"}</dd>
             </div>
             <div>
-              <dt>Tarih</dt>
+              <dt>{L("Tarih", "Date")}</dt>
               <dd>{today}</dd>
             </div>
           </dl>
         </header>
 
-        <svg className="card-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Sektör ${s.code} haritası`}>
+        <svg className="card-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={L(`Sektör ${s.code} haritası`, `Map of sector ${s.code}`)}>
           <rect width={W} height={H} fill="#F4F6F1" />
           {features(layers.water).map((r, i) => (
             <path key={`w${i}`} d={view.path(r, true)} fill="#C9DCEA" stroke="#5B8DB8" strokeWidth={0.6} />
@@ -186,7 +187,7 @@ export default function TaskCard({ id, code }: { id: string; code: string }) {
           })()}
           <g transform={`translate(${W - 44}, 40)`}>
             <path d="M0,-22 L8,6 L0,0 L-8,6 Z" fill="#1B2730" />
-            <text y={22} className="card-north">K</text>
+            <text y={22} className="card-north">{L("K", "N")}</text>
           </g>
           <g transform={`translate(20, ${H - 22})`}>
             <rect width={scaleM / view.metersPerPx} height={5} fill="#1B2730" />
@@ -198,90 +199,91 @@ export default function TaskCard({ id, code }: { id: string; code: string }) {
           <rect width={W} height={H} fill="none" stroke="#1B2730" strokeWidth={1.5} />
         </svg>
         <p className="card-legend">
-          <span className="k k-seg" /> Görev sektörü <span className="k k-road" /> Yol <span className="k k-path" /> Patika veya stabilize yol
-          <span className="k k-stream" /> Dere <span className="k k-ipp" /> Son görülme noktası
+          <span className="k k-seg" /> {L("Görev sektörü", "Task sector")} <span className="k k-road" /> {L("Yol", "Road")} <span className="k k-path" />{" "}
+          {L("Patika veya stabilize yol", "Path or dirt road")} <span className="k k-stream" /> {L("Dere", "Stream")} <span className="k k-ipp" />{" "}
+          {L("Son görülme noktası", "Last known point")}
         </p>
 
         <section className="card-grid">
           <div>
-            <h2>Sektör</h2>
+            <h2>{L("Sektör", "Sector")}</h2>
             <dl className="card-facts">
               <div>
-                <dt>Alan</dt>
+                <dt>{L("Alan", "Area")}</dt>
                 <dd>{km2(s.area_km2)}</dd>
               </div>
               <div>
-                <dt>Olasılık (POA)</dt>
+                <dt>{L("Olasılık (POA)", "Probability (POA)")}</dt>
                 <dd>{pct(s.poa, 1)}</dd>
               </div>
               <div>
-                <dt>Öncelik</dt>
-                <dd>{s.rank}. sıra</dd>
+                <dt>{L("Öncelik", "Priority")}</dt>
+                <dd>{L(`${s.rank}. sıra`, `Rank ${s.rank}`)}</dd>
               </div>
               <div>
-                <dt>Arazi</dt>
-                <dd>{s.landcover}</dd>
+                <dt>{L("Arazi", "Terrain")}</dt>
+                <dd>{tx(s.landcover)}</dd>
               </div>
               <div>
-                <dt>Merkez</dt>
+                <dt>{L("Merkez", "Centre")}</dt>
                 <dd>{coordText(s.lx, s.ly)}</dd>
               </div>
               <div>
-                <dt>Son görülme</dt>
+                <dt>{L("Son görülme", "Last seen")}</dt>
                 <dd>{coordText(inc.lon, inc.lat)}</dd>
               </div>
             </dl>
           </div>
           <div>
-            <h2>Tarama</h2>
+            <h2>{L("Tarama", "Search")}</h2>
             <dl className="card-facts">
               <div>
-                <dt>Hat aralığı</dt>
+                <dt>{L("Hat aralığı", "Line spacing")}</dt>
                 <dd>{num(s.sweep_width_m, 0)} m</dd>
               </div>
               <div>
-                <dt>POD %50 için iz</dt>
+                <dt>{L("POD %50 için iz", "Track for 50% POD")}</dt>
                 <dd>{num(trackFor(0.5), 1)} km</dd>
               </div>
               <div>
-                <dt>POD %70 için iz</dt>
+                <dt>{L("POD %70 için iz", "Track for 70% POD")}</dt>
                 <dd>{num(trackFor(0.7), 1)} km</dd>
               </div>
               <div>
-                <dt>POD %85 için iz</dt>
+                <dt>{L("POD %85 için iz", "Track for 85% POD")}</dt>
                 <dd>{num(trackFor(0.85), 1)} km</dd>
               </div>
             </dl>
-            <p className="card-note">Ekip üyelerinin toplam yürüdüğü mesafe. GPS izi kaydedilirse POD otomatik hesaplanır.</p>
+            <p className="card-note">{L("Ekip üyelerinin toplam yürüdüğü mesafe. GPS izi kaydedilirse POD otomatik hesaplanır.", "Total distance walked by all team members. If a GPS track is recorded, POD is computed automatically.")}</p>
           </div>
         </section>
 
         <section className="card-grid">
           <div>
-            <h2>Aranan kişi: {prof.label}</h2>
+            <h2>{L("Aranan kişi", "Missing person")}: {tx(prof.label)}</h2>
             <ul className="card-list">
               {prof.behaviour.map((b) => (
-                <li key={b}>{b}</li>
+                <li key={b}>{tx(b)}</li>
               ))}
             </ul>
           </div>
           <div>
-            <h2>Saha kaydı</h2>
+            <h2>{L("Saha kaydı", "Field record")}</h2>
             <dl className="card-blanks">
               <div>
-                <dt>Çıkış saati</dt>
+                <dt>{L("Çıkış saati", "Departure time")}</dt>
                 <dd />
               </div>
               <div>
-                <dt>Dönüş saati</dt>
+                <dt>{L("Dönüş saati", "Return time")}</dt>
                 <dd />
               </div>
               <div>
-                <dt>Telsiz kanalı</dt>
+                <dt>{L("Telsiz kanalı", "Radio channel")}</dt>
                 <dd />
               </div>
               <div>
-                <dt>Tahmini POD</dt>
+                <dt>{L("Tahmini POD", "Estimated POD")}</dt>
                 <dd />
               </div>
             </dl>
@@ -289,13 +291,13 @@ export default function TaskCard({ id, code }: { id: string; code: string }) {
         </section>
 
         <section className="card-findings">
-          <h2>Bulgular ve ipuçları</h2>
+          <h2>{L("Bulgular ve ipuçları", "Findings and clues")}</h2>
           <div className="card-lines" />
         </section>
 
         <footer className="card-foot">
-          <span>İzsürer arama planlama sistemi</span>
-          <span>Ekip lideri imzası ........................................</span>
+          <span>{L("İzsürer arama planlama sistemi", "İzsürer search planning system")}</span>
+          <span>{L("Ekip lideri imzası ........................................", "Team leader's signature ........................................")}</span>
         </footer>
       </article>
     </div>

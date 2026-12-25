@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Incident } from "../types";
 import { num, pct } from "../format";
+import { L, LOCALE, tx } from "../i18n";
 
 interface Props {
   incident: Incident;
@@ -62,9 +63,9 @@ export default function Ladder({ incident, selected, onSelect }: Props) {
   return (
     <section className="ladder">
       <header className="ladder-head">
-        <h2>Olasılık dağılımı</h2>
-        <p>Şerit toplam olasılığın tamamıdır. Bir sektör tarandıkça payı küçülür, kalan olasılık diğer sektörlere ve alan dışına akar.</p>
-        <div className="budget" role="img" aria-label={`Sektörlerde ${pct(1 - incident.row_poa)}, alan dışında ${pct(incident.row_poa)}`}>
+        <h2>{L("Olasılık dağılımı", "Probability distribution")}</h2>
+        <p>{L("Şerit toplam olasılığın tamamıdır. Bir sektör tarandıkça payı küçülür, kalan olasılık diğer sektörlere ve alan dışına akar.", "The strip is the whole probability. As a sector is searched its share shrinks and the rest flows to other sectors and outside the area.")}</p>
+        <div className="budget" role="img" aria-label={L(`Sektörlerde ${pct(1 - incident.row_poa)}, alan dışında ${pct(incident.row_poa)}`, `${pct(1 - incident.row_poa)} in sectors, ${pct(incident.row_poa)} outside the area`)}>
           {rows.map((r) => (
             <button
               key={r.code}
@@ -76,21 +77,21 @@ export default function Ladder({ incident, selected, onSelect }: Props) {
               tabIndex={-1}
             />
           ))}
-          <span className="budget-slice budget-row" style={{ flexGrow: incident.row_poa }} title={`Alan dışı: ${pct(incident.row_poa)}`} />
+          <span className="budget-slice budget-row" style={{ flexGrow: incident.row_poa }} title={`${L("Alan dışı", "Outside")}: ${pct(incident.row_poa)}`} />
         </div>
         <div className="budget-legend">
-          <span>Sektörler {pct(1 - incident.row_poa, 0)}</span>
-          <span>Alan dışı {pct(incident.row_poa, 0)}</span>
+          <span>{L("Sektörler", "Sectors")} {pct(1 - incident.row_poa, 0)}</span>
+          <span>{L("Alan dışı", "Outside")} {pct(incident.row_poa, 0)}</span>
         </div>
-        <h2 className="ladder-title">Öncelik sırası</h2>
-        <p>Sıra olasılık yoğunluğuna (PDEN) göre. Çubuk, sektörün olasılığını en yüksek sektöre göre gösterir.</p>
+        <h2 className="ladder-title">{L("Öncelik sırası", "Priority order")}</h2>
+        <p>{L("Sıra olasılık yoğunluğuna (PDEN) göre. Çubuk, sektörün olasılığını en yüksek sektöre göre gösterir.", "Ranked by probability density (PDEN). The bar shows each sector's probability relative to the highest one.")}</p>
       </header>
       <ol ref={listRef} className="ladder-list">
         {visible.map((r) => {
           const d = delta.get(r.code);
           return (
             <li key={r.code} data-code={r.code} data-status={r.status} className={selected === r.code ? "is-selected" : ""}>
-              <button onClick={() => onSelect(r.code)} aria-label={`${r.rank}. sıra, sektör ${r.code}, POA ${pct(r.poa)}`}>
+              <button onClick={() => onSelect(r.code)} aria-label={L(`${r.rank}. sıra, sektör ${r.code}, POA ${pct(r.poa)}`, `Rank ${r.rank}, sector ${r.code}, POA ${pct(r.poa)}`)}>
                 <span className="l-rank tnum">{r.rank}</span>
                 <span className="l-code">{r.code}</span>
                 <span className="l-bar" aria-hidden="true">
@@ -101,9 +102,9 @@ export default function Ladder({ incident, selected, onSelect }: Props) {
                   {d !== undefined && <span className={`l-delta ${d > 0 ? "up" : "down"}`}>{d > 0 ? "+" : "−"}{num(Math.abs(d) * 100, 1)}</span>}
                 </span>
                 <span className="l-meta">
-                  {r.status === "arandi" && <>Tarandı, POD {pct(r.pod_cum, 0)}</>}
-                  {r.status === "atandi" && <>Ekip: {r.assigned_team}</>}
-                  {r.status === "bekliyor" && <>{num(r.area_km2, r.area_km2 < 1 ? 2 : 1)} km², {r.landcover.toLocaleLowerCase("tr")}</>}
+                  {r.status === "arandi" && <>{L("Tarandı", "Searched")}, POD {pct(r.pod_cum, 0)}</>}
+                  {r.status === "atandi" && <>{L("Ekip", "Team")}: {tx(r.assigned_team)}</>}
+                  {r.status === "bekliyor" && <>{num(r.area_km2, r.area_km2 < 1 ? 2 : 1)} km², {tx(r.landcover).toLocaleLowerCase(LOCALE)}</>}
                 </span>
               </button>
             </li>
@@ -112,11 +113,11 @@ export default function Ladder({ incident, selected, onSelect }: Props) {
       </ol>
       {rows.length > 25 && (
         <button className="link more" onClick={() => setShowAll(!showAll)}>
-          {showAll ? "İlk 25 sektörü göster" : `Tüm ${rows.length} sektörü göster`}
+          {showAll ? L("İlk 25 sektörü göster", "Show the first 25 sectors") : L(`Tüm ${rows.length} sektörü göster`, `Show all ${rows.length} sectors`)}
         </button>
       )}
       <div className="ladder-row">
-        <span>Arama alanı dışı</span>
+        <span>{L("Arama alanı dışı", "Outside the search area")}</span>
         <span className="l-bar" aria-hidden="true">
           <span className="l-fill l-fill-row" style={{ width: `${incident.row_poa * 100}%` }} />
         </span>

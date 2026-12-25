@@ -1,3 +1,4 @@
+import { L } from "./i18n";
 /**
  * Gün doğumu ve gün batımı (NOAA güneş hesabının sadeleştirilmiş hali, ±1 dk).
  * Gece aramaları çok daha zor ve tehlikeli olduğu için koordinatöre
@@ -38,10 +39,10 @@ export function daylight(lat: number, lon: number, now = new Date()): Daylight |
   const rise = sunTime(now, lat, lon, true);
   const set = sunTime(now, lat, lon, false);
   if (!rise || !set) return null;
-  if (now < rise) return { isDay: false, next: rise, label: "Gün doğumu", remainingMin: (rise.getTime() - now.getTime()) / 60000 };
-  if (now < set) return { isDay: true, next: set, label: "Gün batımı", remainingMin: (set.getTime() - now.getTime()) / 60000 };
+  if (now < rise) return { isDay: false, next: rise, label: L("Gün doğumu", "Sunrise"), remainingMin: (rise.getTime() - now.getTime()) / 60000 };
+  if (now < set) return { isDay: true, next: set, label: L("Gün batımı", "Sunset"), remainingMin: (set.getTime() - now.getTime()) / 60000 };
   const tomorrow = new Date(now.getTime() + 86400000);
   const rise2 = sunTime(tomorrow, lat, lon, true);
   if (!rise2) return null;
-  return { isDay: false, next: rise2, label: "Gün doğumu", remainingMin: (rise2.getTime() - now.getTime()) / 60000 };
+  return { isDay: false, next: rise2, label: L("Gün doğumu", "Sunrise"), remainingMin: (rise2.getTime() - now.getTime()) / 60000 };
 }

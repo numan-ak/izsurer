@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { buildStyle, hatchImage, PALETTE, type StyleInput } from "./style";
 import { LabelLayer, type MapLabel } from "./labels";
 import { pct } from "../format";
+import { L, tx } from "../i18n";
 
 export type PickMode = "none" | "ipp" | "clue" | "found";
 
@@ -45,7 +46,7 @@ export default function MapView(props: Props) {
     m.addControl(
       new maplibregl.AttributionControl({
         compact: true,
-        customAttribution: "Yükselti: Copernicus DEM, arazi örtüsü: ESA WorldCover, © OpenStreetMap katkıcıları",
+        customAttribution: L("Yükselti: Copernicus DEM, arazi örtüsü: ESA WorldCover, © OpenStreetMap katkıcıları", "Elevation: Copernicus DEM, land cover: ESA WorldCover, © OpenStreetMap contributors"),
       }),
       "bottom-right",
     );
@@ -97,9 +98,9 @@ export default function MapView(props: Props) {
       const el = document.createElement("button");
       el.className = "sc-marker";
       el.type = "button";
-      el.setAttribute("aria-label", `${sc.title} senaryosunu aç`);
+      el.setAttribute("aria-label", L(`${sc.title} senaryosunu aç`, `Open the scenario ${tx(sc.title)}`));
       el.innerHTML = `<span class="sc-pulse"></span><span class="sc-dot"></span><span class="sc-label"></span>`;
-      (el.querySelector(".sc-label") as HTMLElement).textContent = sc.title;
+      (el.querySelector(".sc-label") as HTMLElement).textContent = tx(sc.title);
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         live.current.onScenario?.(sc.id);
@@ -164,14 +165,14 @@ export default function MapView(props: Props) {
     const out: MapLabel[] = [];
     const inc = props.incident;
     if (inc) {
-      out.push({ id: "ipp", lon: inc.lon, lat: inc.lat, kind: "point", text: "Son görülme", priority: 0, tone: "ipp" });
-      inc.clues.forEach((c) => out.push({ id: `cl-${c.id}`, lon: c.lon, lat: c.lat, kind: "point", text: c.kind, priority: 2, tone: "clue" }));
+      out.push({ id: "ipp", lon: inc.lon, lat: inc.lat, kind: "point", text: L("Son görülme", "Last seen"), priority: 0, tone: "ipp" });
+      inc.clues.forEach((c) => out.push({ id: `cl-${c.id}`, lon: c.lon, lat: c.lat, kind: "point", text: tx(c.kind), priority: 2, tone: "clue" }));
       if (inc.found_lon != null && inc.found_lat != null) {
-        out.push({ id: "found", lon: inc.found_lon, lat: inc.found_lat, kind: "point", text: "Bulunma noktası", priority: 1, tone: "found" });
+        out.push({ id: "found", lon: inc.found_lon, lat: inc.found_lat, kind: "point", text: L("Bulunma noktası", "Found here"), priority: 1, tone: "found" });
       }
       if (props.layers.regions) {
         inc.regions?.labels.forEach((l) =>
-          out.push({ id: `pr-${l.p}`, lon: l.lon, lat: l.lat, kind: "prob", text: `%${Math.round(l.p * 100)}`, priority: 5 + l.p }),
+          out.push({ id: `pr-${l.p}`, lon: l.lon, lat: l.lat, kind: "prob", text: pct(l.p, 0), priority: 5 + l.p }),
         );
       }
       if (props.layers.segments) {
@@ -258,5 +259,5 @@ export default function MapView(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [props.incident?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div ref={el} className="map" role="application" aria-label="Arama haritası" />;
+  return <div ref={el} className="map" role="application" aria-label={L("Arama haritası", "Search map")} />;
 }

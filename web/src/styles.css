@@ -2284,3 +2284,9 @@ li[data-status="atandi"] .l-fill {
 .map .maplibregl-ctrl-attrib.maplibregl-compact:focus-within .maplibregl-ctrl-attrib-inner {
   display: block;
 }
+
+/* dil düğmesi */
+.btn-lang {
+  font-weight: 800;
+  font-size: var(--t-sm);
+}

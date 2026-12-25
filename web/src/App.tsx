@@ -15,8 +15,9 @@ import Timeline, { sortedLogs } from "./components/Timeline";
 import TaskCard from "./components/TaskCard";
 import { recompute } from "./bayes";
 import type { DronePlan } from "./drone";
+import { L } from "./i18n";
 
-const STAGES = ["Yürüme süresi hesaplanıyor", "Olasılık yüzeyi kuruluyor", "Sektörler çiziliyor", "Eş olasılık eğrileri çıkarılıyor"];
+const STAGES = [L("Yürüme süresi hesaplanıyor", "Computing walking times"), L("Olasılık yüzeyi kuruluyor", "Building the probability surface"), L("Sektörler çiziliyor", "Drawing sectors"), L("Eş olasılık eğrileri çıkarılıyor", "Tracing equal-probability lines")];
 
 const DEFAULT_LAYERS: Layers = { regions: true, heat: false, segments: true, rings: false, isochrones: false, contours: true, tracks: true };
 
@@ -101,7 +102,7 @@ export default function App() {
           setIncident(inc);
           setAreaName(inc.area);
         })
-        .catch((e) => toasts.push(`Olay yüklenemedi: ${e.message}`, "error"));
+        .catch((e) => toasts.push(`${L("Olay yüklenemedi", "Could not load the incident")}: ${e.message}`, "error"));
     load();
     const off = api.subscribe(route.id, () => {
       load();
@@ -158,7 +159,7 @@ export default function App() {
       setPendingClue([lon, lat]);
     } else if (pick === "found" && incident) {
       setPick("none");
-      void apply(api.patch(incident.id, { found_lon: lon, found_lat: lat, status: "bulundu" }), "Bulunma noktası kaydedildi");
+      void apply(api.patch(incident.id, { found_lon: lon, found_lat: lat, status: "bulundu" }), L("Bulunma noktası kaydedildi", "Find location saved"));
     }
   };
 
@@ -170,7 +171,7 @@ export default function App() {
       setDraft(null);
       refreshList();
       location.hash = `#/olay/${inc.id}`;
-      toasts.push(`${inc.code} için ${inc.segments.features.length} sektörlük plan hazır`);
+      toasts.push(L(`${inc.code} için ${inc.segments.features.length} sektörlük plan hazır`, `Plan for ${inc.code} is ready, ${inc.segments.features.length} sectors`));
       return inc;
     } catch (e) {
       toasts.push((e as Error).message, "error");
@@ -218,9 +219,11 @@ export default function App() {
   if (error) {
     return (
       <div className="fatal">
-        <h1>İzsürer sunucusuna ulaşılamadı</h1>
+        <h1>{L("İzsürer sunucusuna ulaşılamadı", "Could not reach the İzsürer server")}</h1>
         <p>{error}</p>
-        <p>Sunucuyu <code>start.bat</code> ile başlatın ve sayfayı yenileyin.</p>
+        <p>
+          {L("Sunucuyu", "Start the server with")} <code>start.bat</code> {L("ile başlatın ve sayfayı yenileyin.", "and reload the page.")}
+        </p>
       </div>
     );
   }
@@ -292,7 +295,7 @@ export default function App() {
             : undefined
         }
       />
-      <aside className="collar collar-left" aria-label="Olay bilgisi">
+      <aside className="collar collar-left" aria-label={L("Olay bilgisi", "Incident details")}>
         {draft ? (
           <PlanForm
             draft={draft}
@@ -330,22 +333,22 @@ export default function App() {
         <LayerControl layers={layers} setLayers={setLayers} hasIncident={!!incident && !draft} />
         {pick !== "none" && (
           <div className="pick-hint" role="status">
-            {pick === "ipp" && "Kişinin son görüldüğü noktaya tıklayın"}
-            {pick === "clue" && "İpucunun bulunduğu noktaya tıklayın"}
-            {pick === "found" && "Kişinin bulunduğu noktaya tıklayın"}
+            {pick === "ipp" && L("Kişinin son görüldüğü noktaya tıklayın", "Click where the person was last seen")}
+            {pick === "clue" && L("İpucunun bulunduğu noktaya tıklayın", "Click where the clue was found")}
+            {pick === "found" && L("Kişinin bulunduğu noktaya tıklayın", "Click where the person was found")}
             <button className="link" onClick={() => setPick("none")}>
-              Vazgeç
+              {L("Vazgeç", "Cancel")}
             </button>
           </div>
         )}
         {busy && (
           <div className="busy" aria-live="polite">
-            {computing ? STAGES[stage] : "İşleniyor"}
+            {computing ? STAGES[stage] : L("İşleniyor", "Working")}
           </div>
         )}
         {incident && !draft && <Timeline incident={incident} index={replay} setIndex={setReplay} playing={playing} setPlaying={setPlaying} />}
       </main>
-      <aside className="collar collar-right" aria-label="Öncelik sırası">
+      <aside className="collar collar-right" aria-label={L("Öncelik sırası", "Priority order")}>
         {incident && view && !draft ? (
           <>
             {selectedFeature && replay === null && (
@@ -364,8 +367,8 @@ export default function App() {
           </>
         ) : (
           <div className="ladder-empty">
-            <h2>Öncelik sırası</h2>
-            <p>Bir arama planı açıldığında sektörler burada olasılık yoğunluğuna göre sıralanır. Önce en üstteki sektör aranır.</p>
+            <h2>{L("Öncelik sırası", "Priority order")}</h2>
+            <p>{L("Bir arama planı açıldığında sektörler burada olasılık yoğunluğuna göre sıralanır. Önce en üstteki sektör aranır.", "Once a search plan is open, sectors are ranked here by probability density. The top sector is searched first.")}</p>
           </div>
         )}
       </aside>

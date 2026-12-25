@@ -1,3 +1,4 @@
+import { L } from "./i18n";
 /**
  * Dron tarama planı: sektörü kaplayan "çim biçme" (lawnmower) uçuş rotası.
  *
@@ -161,7 +162,7 @@ export function downloadKml(name: string, plan: DronePlan, altitudeM: number) {
     "application/vnd.google-earth.kml+xml",
     `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${name}</name>
-<Placemark><name>${name} dron rotası</name><LineString><altitudeMode>relativeToGround</altitudeMode><coordinates>${coords}</coordinates></LineString></Placemark>
+<Placemark><name>${name} ${L("dron rotası", "drone route")}</name><LineString><altitudeMode>relativeToGround</altitudeMode><coordinates>${coords}</coordinates></LineString></Placemark>
 </Document></kml>`,
   );
 }

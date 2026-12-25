@@ -1,5 +1,6 @@
 import { recompute } from "./bayes";
 import type { Incident, IncidentStatus, IncidentSummary, Meta, NewIncident, TrackResult } from "./types";
+import { L, tx } from "./i18n";
 
 declare const __DEMO__: boolean;
 export const IS_DEMO: boolean = __DEMO__;
@@ -37,7 +38,7 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
     } catch {
       /* gövde JSON değil */
     }
-    throw new ApiError(msg);
+    throw new ApiError(tx(msg));
   }
   if (r.status === 204) return undefined as T;
   return r.json();
@@ -136,7 +137,7 @@ class DemoApi implements Api {
     inc.events = [{ id: Date.now() + Math.random(), kind, message, created_at: new Date().toISOString() }, ...inc.events];
   }
   async createIncident(): Promise<Incident> {
-    throw new ApiError("Demo sürümünde yeni arama planı hesaplanamaz. Kendi noktanız için yerel kurulumu çalıştırın.");
+    throw new ApiError(L("Demo sürümünde yeni arama planı hesaplanamaz. Kendi noktanız için yerel kurulumu çalıştırın.", "The demo cannot compute a new search plan. Run the local setup for your own point."));
   }
   async deleteIncident(id: string) {
     localStorage.removeItem(this.key(id));
@@ -187,10 +188,10 @@ class DemoApi implements Api {
     return this.save(inc);
   }
   async uploadGpx(): Promise<Incident & { track_result: TrackResult }> {
-    throw new ApiError("GPS izinden POD hesabı PostGIS gerektirir; demo sürümünde tahmini POD kullanın.");
+    throw new ApiError(L("GPS izinden POD hesabı PostGIS gerektirir; demo sürümünde tahmini POD kullanın.", "Computing POD from a GPS track needs PostGIS; use an estimated POD in the demo."));
   }
   async sendTrack(): Promise<Incident & { track_result: TrackResult }> {
-    throw new ApiError("GPS izinden POD hesabı PostGIS gerektirir; demo sürümünde tahmini POD kullanın.");
+    throw new ApiError(L("GPS izinden POD hesabı PostGIS gerektirir; demo sürümünde tahmini POD kullanın.", "Computing POD from a GPS track needs PostGIS; use an estimated POD in the demo."));
   }
   heatUrl = (inc: Incident) => `${this.base}/incidents/${inc.id}.png`;
   tifUrl = () => null;

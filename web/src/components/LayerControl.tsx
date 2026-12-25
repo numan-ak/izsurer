@@ -1,14 +1,15 @@
 import { useState } from "react";
 import type { Layers } from "../map/style";
+import { L, tx } from "../i18n";
 
 const LABELS: [keyof Layers, string, boolean][] = [
-  ["regions", "Eş olasılık bölgeleri", true],
-  ["heat", "Isı yüzeyi", true],
-  ["segments", "Arama sektörleri", true],
-  ["rings", "Mesafe halkaları", true],
-  ["isochrones", "Yürüme süresi çizgileri", true],
-  ["tracks", "Ekip izleri", true],
-  ["contours", "Eş yükselti eğrileri", false],
+  ["regions", L("Eş olasılık bölgeleri", "Equal-probability regions"), true],
+  ["heat", L("Isı yüzeyi", "Heat surface"), true],
+  ["segments", L("Arama sektörleri", "Search sectors"), true],
+  ["rings", L("Mesafe halkaları", "Distance rings"), true],
+  ["isochrones", L("Yürüme süresi çizgileri", "Walking time lines"), true],
+  ["tracks", L("Ekip izleri", "Team tracks"), true],
+  ["contours", L("Eş yükselti eğrileri", "Contour lines"), false],
 ];
 
 export default function LayerControl({ layers, setLayers, hasIncident }: { layers: Layers; setLayers: (l: Layers) => void; hasIncident: boolean }) {
@@ -16,7 +17,7 @@ export default function LayerControl({ layers, setLayers, hasIncident }: { layer
   return (
     <div className="layer-ctl">
       <button className="btn btn-map" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Katmanlar
+        {L("Katmanlar", "Layers")}
       </button>
       {open && (
         <div className="layer-pop">
@@ -28,19 +29,19 @@ export default function LayerControl({ layers, setLayers, hasIncident }: { layer
           ))}
           {hasIncident && (
             <div className="legend">
-              <span className="legend-title">Kişi bu çizginin içinde</span>
+              <span className="legend-title">{L("Kişi bu çizginin içinde", "Person is inside this line")}</span>
               <span className="legend-bands" aria-hidden="true">
                 {[25, 50, 75, 90].map((p) => (
                   <span key={p} className={`lb lb-${p}`}>
-                    %{p}
+                    {tx(`%${p}`)}
                   </span>
                 ))}
               </span>
               <span className="legend-row">
-                <span className="sw sw-hatch" aria-hidden="true" /> Taranmış sektör
+                <span className="sw sw-hatch" aria-hidden="true" /> {L("Taranmış sektör", "Searched sector")}
               </span>
               <span className="legend-row">
-                <span className="sw sw-team" aria-hidden="true" /> Ekibe atanmış
+                <span className="sw sw-team" aria-hidden="true" /> {L("Ekibe atanmış", "Assigned to a team")}
               </span>
             </div>
           )}

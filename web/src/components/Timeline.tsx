@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Incident, SearchLog } from "../types";
 import { clock, pct } from "../format";
+import { L, tx } from "../i18n";
 
 interface Props {
   incident: Incident;
@@ -41,7 +42,7 @@ export default function Timeline({ incident, index, setIndex, playing, setPlayin
   const step = cur > 0 ? logs[cur - 1] : null;
 
   return (
-    <div className={`timeline ${index !== null ? "is-replay" : ""}`} role="group" aria-label="Arama geçmişi">
+    <div className={`timeline ${index !== null ? "is-replay" : ""}`} role="group" aria-label={L("Arama geçmişi", "Search history")}>
       <button
         className="tl-play"
         onClick={() => {
@@ -52,7 +53,7 @@ export default function Timeline({ incident, index, setIndex, playing, setPlayin
             setPlaying(true);
           }
         }}
-        aria-label={playing ? "Durdur" : "Baştan oynat"}
+        aria-label={playing ? L("Durdur", "Pause") : L("Baştan oynat", "Play from the start")}
       >
         {playing ? (
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -77,7 +78,7 @@ export default function Timeline({ incident, index, setIndex, playing, setPlayin
             const v = Number(e.target.value);
             setIndex(v === n ? null : v);
           }}
-          aria-valuetext={step ? `${cur}. tarama, ${step.team}, ${step.code}` : "Başlangıç planı"}
+          aria-valuetext={step ? `${L(`${cur}. tarama`, `Search ${cur}`)}, ${tx(step.team)}, ${step.code}` : L("Başlangıç planı", "Initial plan")}
         />
         <div className="tl-ticks" aria-hidden="true">
           {Array.from({ length: n + 1 }, (_, i) => (
@@ -89,22 +90,22 @@ export default function Timeline({ incident, index, setIndex, playing, setPlayin
         {step ? (
           <>
             <strong>
-              {cur}. tarama, {clock(step.created_at)}
+              {L(`${cur}. tarama`, `Search ${cur}`)}, {clock(step.created_at)}
             </strong>
             <span>
-              {step.team}, {step.code}, POD {pct(step.pod, 0)}
+              {tx(step.team)}, {step.code}, POD {pct(step.pod, 0)}
             </span>
           </>
         ) : (
           <>
-            <strong>Başlangıç planı</strong>
-            <span>Henüz tarama yok</span>
+            <strong>{L("Başlangıç planı", "Initial plan")}</strong>
+            <span>{L("Henüz tarama yok", "No searches yet")}</span>
           </>
         )}
       </div>
       {index !== null && (
         <button className="tl-live" onClick={() => { setPlaying(false); setIndex(null); }}>
-          Canlı duruma dön
+          {L("Canlı duruma dön", "Back to live")}
         </button>
       )}
     </div>

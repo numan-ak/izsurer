@@ -5,6 +5,7 @@ import type { Layers, Theme } from "../map/style";
 import type { Area, Incident } from "../types";
 import { num, pct } from "../format";
 import { Mark } from "./TopBar";
+import { L, tx } from "../i18n";
 
 interface Props {
   incident: Incident | null;
@@ -61,7 +62,7 @@ export default function FieldView({ incident, area, theme, setTheme, hillshade, 
   const hasAssigned = !!incident && mine.some((s) => s.assigned_team === team);
   const seg = incident?.segments.features.find((f) => f.properties.code === selected)?.properties;
 
-  if (!incident) return <div className="field-loading">Arama yükleniyor</div>;
+  if (!incident) return <div className="field-loading">{L("Arama yükleniyor", "Loading the search")}</div>;
 
   const finishTrack = async () => {
     setRecording(false);
@@ -69,10 +70,10 @@ export default function FieldView({ incident, area, theme, setTheme, hillshade, 
     track.current = [];
     setPoints(0);
     if (coords.length < 2) {
-      toast("İz çok kısa, gönderilmedi", "error");
+      toast(L("İz çok kısa, gönderilmedi", "Track too short, not sent"), "error");
       return;
     }
-    await apply(api.sendTrack(incident.id, team || "Saha ekibi", coords), "İz gönderildi, taranan sektörler güncellendi");
+    await apply(api.sendTrack(incident.id, team || L("Saha ekibi", "Field team"), coords), L("İz gönderildi, taranan sektörler güncellendi", "Track sent, searched sectors updated"));
   };
 
   return (
@@ -81,9 +82,9 @@ export default function FieldView({ incident, area, theme, setTheme, hillshade, 
         <Mark />
         <div>
           <p className="code">{incident.code}</p>
-          <p className="field-title">{incident.title}</p>
+          <p className="field-title">{tx(incident.title)}</p>
         </div>
-        <button className="btn btn-icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Görünümü değiştir">
+        <button className="btn btn-icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={L("Görünümü değiştir", "Switch theme")}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
           </svg>
@@ -110,18 +111,18 @@ export default function FieldView({ incident, area, theme, setTheme, hillshade, 
       </div>
       <section className="field-sheet">
         <label className="field">
-          <span>Ekip adınız</span>
-          <input value={team} onChange={(e) => setTeam(e.target.value)} placeholder="ör. Ekip 3" maxLength={60} />
+          <span>{L("Ekip adınız", "Your team name")}</span>
+          <input value={team} onChange={(e) => setTeam(e.target.value)} placeholder={L("ör. Ekip 3", "e.g. Team 3")} maxLength={60} />
         </label>
-        <h2>{hasAssigned ? "Size atanan sektörler" : "Öncelikli sektörler"}</h2>
+        <h2>{hasAssigned ? L("Size atanan sektörler", "Sectors assigned to you") : L("Öncelikli sektörler", "Priority sectors")}</h2>
         <ul className="field-list">
           {mine.map((s) => (
             <li key={s.code}>
               <button className={selected === s.code ? "is-selected" : ""} onClick={() => setSelected(s.code)}>
                 <span className="l-code">{s.code}</span>
-                <span>{s.rank}. sıra</span>
+                <span>{L(`${s.rank}. sıra`, `#${s.rank}`)}</span>
                 <span className="tnum">{pct(s.poa)}</span>
-                <span className="muted">{s.status === "arandi" ? "tarandı" : `${num(s.area_km2, 2)} km²`}</span>
+                <span className="muted">{s.status === "arandi" ? L("tarandı", "searched") : `${num(s.area_km2, 2)} km²`}</span>
               </button>
             </li>
           ))}
@@ -129,19 +130,19 @@ export default function FieldView({ incident, area, theme, setTheme, hillshade, 
         {seg && (
           <div className="field-actions">
             <p>
-              <strong>{seg.code}</strong> sektörünü bitirdiğinizde tarama yoğunluğunu seçin.
+              {L("", "When you finish sector")} <strong>{seg.code}</strong> {L("sektörünü bitirdiğinizde tarama yoğunluğunu seçin.", "choose how densely you searched it.")}
             </p>
             <div className="pod-presets">
               {[
-                ["Hızlı", 0.3],
-                ["Orta", 0.5],
-                ["Sık", 0.7],
-                ["Omuz omuza", 0.85],
+                [L("Hızlı", "Fast"), 0.3],
+                [L("Orta", "Medium"), 0.5],
+                [L("Sık", "Dense"), 0.7],
+                [L("Omuz omuza", "Shoulder to shoulder"), 0.85],
               ].map(([l, v]) => (
                 <button
                   key={l as string}
                   disabled={!team.trim()}
-                  onClick={() => apply(api.search(incident.id, team.trim(), [{ code: seg.code, pod: v as number }]), `${seg.code} bildirildi`)}
+                  onClick={() => apply(api.search(incident.id, team.trim(), [{ code: seg.code, pod: v as number }]), L(`${seg.code} bildirildi`, `${seg.code} reported`))}
                 >
                   <span>{l}</span>
                   <span className="tnum">{pct(v as number, 0)}</span>
@@ -154,15 +155,15 @@ export default function FieldView({ incident, area, theme, setTheme, hillshade, 
           {geoOk ? (
             recording ? (
               <button className="btn btn-primary" onClick={finishTrack}>
-                İzi bitir ve gönder ({points} nokta)
+                {L(`İzi bitir ve gönder (${points} nokta)`, `Finish and send the track (${points} points)`)}
               </button>
             ) : (
               <button className="btn" onClick={() => setRecording(true)} disabled={api.demo}>
-                GPS izi kaydet
+                {L("GPS izi kaydet", "Record a GPS track")}
               </button>
             )
           ) : (
-            <p className="hint">Konum yalnızca güvenli bağlantıda (HTTPS) kullanılabilir. Taramayı yukarıdan yoğunluk seçerek bildirin.</p>
+            <p className="hint">{L("Konum yalnızca güvenli bağlantıda (HTTPS) kullanılabilir. Taramayı yukarıdan yoğunluk seçerek bildirin.", "Location works only over a secure connection (HTTPS). Report the search by choosing a density above.")}</p>
           )}
         </div>
       </section>
