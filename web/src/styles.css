@@ -1372,7 +1372,12 @@ li[data-status="atandi"] .l-fill {
     max-width: none;
   }
   .topbar-actions {
+    flex: 0 1 auto;
     flex-wrap: wrap;
+    margin-left: 0;
+  }
+  .topbar-actions .btn-quiet {
+    padding-inline: 6px;
   }
   .collar {
     overflow: visible;
