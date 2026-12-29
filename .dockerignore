@@ -7,3 +7,4 @@ web/public-demo
 **/__pycache__
 .venv
 plan_cikti
+.env

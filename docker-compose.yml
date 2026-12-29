@@ -6,9 +6,9 @@ services:
     environment:
       POSTGRES_DB: izsurer
       POSTGRES_USER: izsurer
-      POSTGRES_PASSWORD: izsurer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-izsurer}   # .env ile değiştirin (ilk kurulumdan önce)
     ports:
-      - "5477:5432"   # QGIS bu porttan bağlanır
+      - "127.0.0.1:5477:5432"   # QGIS bu porttan bağlanır; yalnızca bu bilgisayardan
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,9 +21,9 @@ services:
   api:
     build: .
     environment:
-      IZSURER_DB: postgresql://izsurer:izsurer@db:5432/izsurer
+      IZSURER_DB: postgresql://izsurer:${POSTGRES_PASSWORD:-izsurer}@db:5432/izsurer
     ports:
-      - "8077:8000"   # başka projelerle çakışmasın diye 8077
+      - "${IZSURER_HOST:-127.0.0.1}:8077:8000"   # 8077: başka projelerle çakışmasın; API kimlik doğrulamasızdır, varsayılan olarak yalnızca bu bilgisayar
     volumes:
       - ./data:/app/data                       # hazırlanan alan verisi ve QGIS katmanları
       - ./web/public-demo:/app/web/public-demo # demo dışa aktarımı
