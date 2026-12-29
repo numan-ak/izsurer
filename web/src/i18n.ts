@@ -23,7 +23,7 @@ export const L = (tr: string, en: string): string => (LANG === "tr" ? tr : en);
 
 document.documentElement.lang = LANG;
 if (LANG === "en") {
-  document.title = "İzsürer: search planning for people lost in forests";
+  document.title = "İzsürer · search planning for people lost in forests | Numan AK";
   document
     .querySelector('meta[name="description"]')
     ?.setAttribute("content", "İzsürer is a GIS-based search planning system for people lost in forests.");

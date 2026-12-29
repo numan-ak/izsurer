@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="../../actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://github.com/numan-ak/izsurer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/numan-ak/izsurer/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-1B2730" />
   <img alt="PostGIS" src="https://img.shields.io/badge/PostGIS-3.4-1B2730" />
   <img alt="MapLibre" src="https://img.shields.io/badge/MapLibre_GL-4-1B2730" />
@@ -135,6 +135,11 @@ Gereken tek şey [Docker Desktop](https://www.docker.com/products/docker-desktop
 | http://localhost:8077/docs | API belgeleri |
 | localhost:5477 | PostGIS (veritabanı, kullanıcı ve parola: `izsurer`) |
 
+API'de kimlik doğrulama yoktur. Bu yüzden iki port da yalnızca bu bilgisayardan açılır. Saha ekranını aynı ağdaki
+telefonlardan açmak ya da veritabanı parolasını değiştirmek için `.env.example` dosyasını `.env` adıyla kopyalayıp
+`IZSURER_HOST=0.0.0.0` ve `POSTGRES_PASSWORD` değerlerini yazın (parolayı veritabanı ilk kez kurulmadan önce).
+Ağa açmayı yalnızca güvendiğiniz bir ağda yapın.
+
 Durdurmak için `stop.bat`.
 
 ### Geliştirme
@@ -233,8 +238,10 @@ Proje, Sakarya Üniversitesi Bilgisayar Mühendisliği Bölümü **Coğrafi Bilg
 * Rapor: [PDF](docs/rapor/Izsurer_Rapor.pdf), [Word](docs/rapor/Izsurer_Rapor.docx)
 * Sunum: [PDF](docs/sunum/Izsurer_Sunum.pdf), [PowerPoint](docs/sunum/Izsurer_Sunum.pptx)
 
+## Yazar
+
+**Numan AK** · [numanak.com](https://numanak.com) · [GitHub](https://github.com/numan-ak) · [LinkedIn](https://www.linkedin.com/in/numan-ak) · [hello@numanak.com](mailto:hello@numanak.com)
+
 ## Lisans
 
 MIT. Ayrıntılar için [LICENSE](LICENSE).
-
-Numan AK, Sakarya Üniversitesi Bilgisayar Mühendisliği
