@@ -18,6 +18,8 @@
   if (!force && (app || window.top !== window || get(KEY) || location.hash.length > 1 || N.webdriver || /bot|crawl|spider|slurp|lighthouse|facebookexternalhit|whatsapp|preview/i.test(UA) || !/^https?:/.test(location.protocol))) return;
 
   const ios = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && N.maxTouchPoints > 1), android = /Android/.test(UA), mac = /Macintosh/.test(UA) && !ios, win = /Windows/.test(UA);
+  // Desktop visitors and people arriving from my portfolio go straight to the project; ?welcome still opens this screen.
+  if (!force && (!(ios || android) || /^https?:\/\/(www\.)?(numanak\.com|numan-ak\.github\.io)\//.test(document.referrer))) return;
   const firefox = /Firefox\//.test(UA), safari = /Safari\//.test(UA) && !/Chrom|CriOS|FxiOS|Edg|OPR/.test(UA);
   const inApp = (ios || android) && (/Instagram|FBAN|FBAV|FB_IAB|Line\/|Twitter|TikTok|musical_ly|Snapchat|LinkedInApp|GSA\//.test(UA) || (android && /; wv\)/.test(UA)));
   const place = ios || android ? 'home' : mac ? 'dock' : 'desk';
