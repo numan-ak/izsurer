@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://numan-ak.github.io/izsurer/"><b>Canlı demoyu aç</b></a>
+  <a href="https://numanak.com/izsurer/"><b>Canlı demoyu aç</b></a>
   &nbsp;·&nbsp; <a href="docs/yontem.md">Yöntem</a>
   &nbsp;·&nbsp; <a href="docs/qgis-rehberi.md">QGIS rehberi</a>
   &nbsp;·&nbsp; <a href="docs/rapor/Izsurer_Rapor.pdf">Proje raporu</a>
